@@ -25,11 +25,15 @@ const TABLE_FELT_LIGHT := Color("#265943")
 ## Warm ivory Okey tile palette
 const TILE_IVORY := Color("#F4EFE6")
 const TILE_BORDER := Color("#D8CEBE")
+const TILE_SELECTED_BORDER := Color("#46A37A")
+const TILE_MULTI_BORDER := Color("#3B8FD4")
+const TILE_RISKY_BORDER := Color("#D15C56")
 
 ## Accent feedback colors
 const ACCENT_OK := Color("#46A37A")
 const ACCENT_WARN := Color("#C9963A")
 const ACCENT_ERROR := Color("#D15C56")
+const ACCENT_INFO := Color("#3B8FD4")
 
 ## Standard eye-friendly softened tile ink colors (glare-free on #F4EFE6 ivory)
 const STANDARD_TILE_COLORS := {
@@ -108,17 +112,106 @@ func min_touch_target_px() -> int:
 	return maxi(MIN_TOUCH_TARGET_DP, dp_to_px(float(MIN_TOUCH_TARGET_DP)))
 
 
+## Enforces `>= 48dp` minimum touch target width and height on any interactive mobile control.
+func apply_min_touch_size(
+	control: Control,
+	min_width_dp: float = float(MIN_TOUCH_TARGET_DP),
+	min_height_dp: float = float(MIN_TOUCH_TARGET_DP),
+) -> void:
+	if control == null:
+		return
+	var min_w := float(maxi(MIN_TOUCH_TARGET_DP, dp_to_px(min_width_dp)))
+	var min_h := float(maxi(MIN_TOUCH_TARGET_DP, dp_to_px(min_height_dp)))
+	control.custom_minimum_size.x = maxf(control.custom_minimum_size.x, min_w)
+	control.custom_minimum_size.y = maxf(control.custom_minimum_size.y, min_h)
+
+
 ## Builds a warm-ivory StyleBoxFlat suitable for rendering an Okey tile card.
-func make_tile_stylebox(highlight_color: Color = TILE_BORDER, border_width: int = 2) -> StyleBoxFlat:
+func make_tile_stylebox(
+	highlight_color: Color = TILE_BORDER,
+	border_width: int = 2,
+	bg_color: Color = TILE_IVORY,
+) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
-	box.bg_color = TILE_IVORY
+	box.bg_color = bg_color
 	box.border_color = highlight_color
 	box.set_border_width_all(border_width)
-	box.set_corner_radius_all(10)
+	box.set_corner_radius_all(8)
+	box.content_margin_left = 4.0
+	box.content_margin_right = 4.0
+	box.content_margin_top = 4.0
+	box.content_margin_bottom = 4.0
+	return box
+
+
+## Builds a recessed wooden/slate StyleBoxFlat for an empty rack slot.
+func make_empty_slot_stylebox(highlighted: bool = false) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.11, 0.16, 0.14, 0.65) if not highlighted else Color(0.18, 0.36, 0.28, 0.85)
+	box.border_color = Color(0.32, 0.42, 0.37, 0.5) if not highlighted else ACCENT_OK
+	box.set_border_width_all(2 if highlighted else 1)
+	box.set_corner_radius_all(8)
+	box.content_margin_left = 4.0
+	box.content_margin_right = 4.0
+	box.content_margin_top = 4.0
+	box.content_margin_bottom = 4.0
+	return box
+
+
+## Builds a visual StyleBoxFlat for the mobile Discard Drop Zone.
+## `state` may be `"idle"`, `"drag_ready"`, `"drag_hover"`, or `"risky"`.
+func make_discard_zone_stylebox(state: String = "idle") -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	match state:
+		"drag_hover":
+			box.bg_color = Color(0.17, 0.42, 0.31, 0.95)
+			box.border_color = ACCENT_OK
+			box.set_border_width_all(3)
+		"drag_ready":
+			box.bg_color = Color(0.16, 0.33, 0.26, 0.90)
+			box.border_color = ACCENT_WARN
+			box.set_border_width_all(3)
+		"risky":
+			box.bg_color = Color(0.38, 0.16, 0.16, 0.92)
+			box.border_color = ACCENT_ERROR
+			box.set_border_width_all(3)
+		_:
+			box.bg_color = Color(0.11, 0.25, 0.19, 0.85)
+			box.border_color = Color(0.30, 0.46, 0.39, 0.75)
+			box.set_border_width_all(2)
+	box.set_corner_radius_all(12)
 	box.content_margin_left = 10.0
 	box.content_margin_right = 10.0
 	box.content_margin_top = 8.0
 	box.content_margin_bottom = 8.0
+	return box
+
+
+## Builds a StyleBoxFlat for an opened 101 table meld card (optionally highlighted for lay-off).
+func make_meld_card_stylebox(highlighted: bool = false) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.14, 0.29, 0.23, 0.94) if not highlighted else Color(0.22, 0.44, 0.33, 0.98)
+	box.border_color = Color(0.31, 0.48, 0.40, 0.85) if not highlighted else ACCENT_WARN
+	box.set_border_width_all(3 if highlighted else 1)
+	box.set_corner_radius_all(10)
+	box.content_margin_left = 8.0
+	box.content_margin_right = 8.0
+	box.content_margin_top = 6.0
+	box.content_margin_bottom = 6.0
+	return box
+
+
+## Builds a StyleBoxFlat for modal confirmation and settings sheets.
+func make_sheet_stylebox(border_color: Color = UI_SURFACE_ELEVATED) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = UI_SURFACE
+	box.border_color = border_color
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(16)
+	box.content_margin_left = 20.0
+	box.content_margin_right = 20.0
+	box.content_margin_top = 18.0
+	box.content_margin_bottom = 18.0
 	return box
 
 
