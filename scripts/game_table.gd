@@ -1,6 +1,7 @@
 extends Control
-## Mis-tap-protected mobile 2D Okey game table driving live local Klasik and 101 Okey
-## sessions via `LibreOkeyBridge`.
+## Mis-tap-protected mobile 2D Okey game table driving live Offline Single-Player (with
+## zero-leakage `libreokey-ai` bots & 'İpucu Al' tactical hints), PIN-protected Pass-the-Device
+## Hotseat, and local Klasik / 101 Okey sessions via `LibreOkeyBridge`.
 ##
 ## Ergonomics & safety guarantees:
 ## - Single tap on any rack tile ONLY selects & elevates it (NEVER discards!).
@@ -9,6 +10,7 @@ extends Control
 ## - Display safe-area insets on all 4 edges via `DisplayServer.get_display_safe_area()`.
 ## - 101 Move Guard (`warn`, `block`, `off`) with visual risk badges, confirmation sheet,
 ##   and valid target meld highlighting.
+## - Full-screen opaque PIN privacy curtain (`HotseatCurtain`) between Hotseat human turns.
 
 const SETTINGS_PATH := "user://settings.cfg"
 const SECTION_CONTROLS := "controls"
@@ -25,6 +27,7 @@ const GUARD_MODE_OFF := "off"
 
 const LOBBY_SCENE_PATH := "res://scenes/main.tscn"
 const LAUNCH_META_KEY := &"libreokey_launch_config"
+const AI_TURN_DELAY_SEC := 0.42
 
 @onready var safe_area_container: MarginContainer = %SafeAreaContainer
 @onready var back_button: Button = %BackButton
@@ -53,7 +56,11 @@ const LAUNCH_META_KEY := &"libreokey_launch_config"
 @onready var melds_flow: HFlowContainer = %MeldsFlow
 
 @onready var status_banner_label: Label = %StatusBannerLabel
+@onready var hint_banner_panel: PanelContainer = %HintBannerPanel
+@onready var hint_banner_label: Label = %HintBannerLabel
+@onready var hint_close_button: Button = %HintCloseButton
 
+@onready var hint_button: Button = %HintButton
 @onready var sort_runs_button: Button = %SortRunsButton
 @onready var sort_sets_button: Button = %SortSetsButton
 @onready var declare_indicator_button: Button = %DeclareIndicatorButton
@@ -98,11 +105,16 @@ const LAUNCH_META_KEY := &"libreokey_launch_config"
 @onready var round_end_new_button: Button = %RoundEndNewButton
 @onready var round_end_lobby_button: Button = %RoundEndLobbyButton
 
+@onready var hotseat_curtain: HotseatCurtain = %HotseatCurtain
+
 var _bridge: Object = null
+var _session_mode: String = "single_player"
 var _variant_id: String = "classic"
 var _play_mode: String = "solo"
 var _folding_mode: String = "non_folding"
+var _ai_difficulty: String = "medium"
 var _seed: int = 42
+var _hotseat_config: Dictionary = {}
 
 var _discard_mode: String = DISCARD_MODE_SELECT_CONFIRM
 var _guard_mode: String = GUARD_MODE_WARN
@@ -114,12 +126,15 @@ var _staged_groups: Array = []
 var _highlighted_meld_ids: Array[int] = []
 var _pending_guard_tile_id: int = -1
 var _pending_guard_report: Dictionary = {}
+var _last_hint_payload: Dictionary = {}
+var _ai_turn_timer: Timer = null
 
 
 func _ready() -> void:
 	_load_user_settings()
 	_read_launch_config()
 	_init_bridge()
+	_init_ai_timer()
 	_apply_styles()
 	_apply_touch_target_minimums()
 	_apply_safe_area()
@@ -138,17 +153,30 @@ func _init_bridge() -> void:
 		_bridge = ClassDB.instantiate(&"LibreOkeyBridge")
 
 
+func _init_ai_timer() -> void:
+	_ai_turn_timer = Timer.new()
+	_ai_turn_timer.one_shot = true
+	_ai_turn_timer.wait_time = AI_TURN_DELAY_SEC
+	_ai_turn_timer.timeout.connect(_on_ai_turn_timer_timeout)
+	add_child(_ai_turn_timer)
+
+
 func _read_launch_config() -> void:
 	if get_tree() != null and get_tree().has_meta(LAUNCH_META_KEY):
 		var cfg: Variant = get_tree().get_meta(LAUNCH_META_KEY)
 		if cfg is Dictionary:
+			_session_mode = str(cfg.get("session_mode", "single_player"))
 			_variant_id = str(cfg.get("variant_id", _variant_id))
 			_play_mode = str(cfg.get("play_mode", _play_mode))
 			_folding_mode = str(cfg.get("folding_mode", _folding_mode))
+			_ai_difficulty = str(cfg.get("ai_difficulty", _ai_difficulty))
 			_seed = int(cfg.get("seed", _seed))
+			var hs: Variant = cfg.get("hotseat_config", {})
+			_hotseat_config = hs.duplicate(true) if hs is Dictionary else {}
 
 
 func _apply_styles() -> void:
+	hint_banner_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_WARN))
 	guard_sheet.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_ERROR))
 	settings_sheet.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.UI_SURFACE_ELEVATED))
 	round_end_sheet.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_OK))
@@ -165,6 +193,8 @@ func _apply_touch_target_minimums() -> void:
 		new_round_button,
 		draw_stock_button,
 		draw_discard_button,
+		hint_close_button,
+		hint_button,
 		sort_runs_button,
 		sort_sets_button,
 		declare_indicator_button,
@@ -206,6 +236,9 @@ func _connect_signals() -> void:
 	discard_drop_zone.tile_dropped_for_discard.connect(_on_discard_zone_dropped)
 	discard_drop_zone.drag_rejected_short_distance.connect(_on_drag_rejected_short_distance)
 
+	hint_close_button.pressed.connect(_on_hint_close_pressed)
+	hint_button.pressed.connect(_on_hint_pressed)
+
 	sort_runs_button.pressed.connect(func() -> void: _on_sort_pressed("runs"))
 	sort_sets_button.pressed.connect(func() -> void: _on_sort_pressed("sets"))
 	declare_indicator_button.pressed.connect(_on_declare_indicator_pressed)
@@ -241,32 +274,60 @@ func _connect_signals() -> void:
 	round_end_new_button.pressed.connect(_on_new_round_pressed)
 	round_end_lobby_button.pressed.connect(_on_back_to_lobby_pressed)
 
+	hotseat_curtain.unlock_requested.connect(_on_hotseat_unlock_requested)
+
 	I18nManager.locale_changed.connect(_on_locale_changed)
 	ThemeManager.theme_changed.connect(_on_theme_changed)
 	Haptics.haptics_changed.connect(_on_haptics_changed)
 
 
 func _start_session() -> void:
+	if _ai_turn_timer != null:
+		_ai_turn_timer.stop()
 	_clear_turn_transient_state()
+	_clear_hint_state()
 	round_end_overlay.visible = false
 	guard_modal_overlay.visible = false
+	hotseat_curtain.hide_curtain()
 
 	if _bridge == null:
 		_set_banner(tr("ui.bridge_unavailable"), ThemeManager.ACCENT_WARN)
 		_refresh_translations()
 		return
 
-	var raw := str(_bridge.call("start_session_json", _variant_id, _play_mode, _folding_mode, _seed))
+	var raw := ""
+	if _session_mode == "hotseat" and not _hotseat_config.is_empty():
+		var cfg := _hotseat_config.duplicate(true)
+		cfg["seed"] = _seed
+		raw = str(_bridge.call("start_hotseat_session_json", JSON.stringify(cfg)))
+	elif _session_mode == "single_player":
+		raw = str(_bridge.call("start_single_player_session_json", _variant_id, _play_mode, _folding_mode, _ai_difficulty, _seed))
+	else:
+		raw = str(_bridge.call("start_session_json", _variant_id, _play_mode, _folding_mode, _seed))
+
 	var parsed: Variant = JSON.parse_string(raw)
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		_apply_snapshot(parsed.get("snapshot", {}))
-		_set_banner(tr("table.banner.ready"), ThemeManager.ACCENT_OK)
+		if _is_human_interactive():
+			_set_banner(tr("table.banner.ready"), ThemeManager.ACCENT_OK)
 	else:
 		var err := str(parsed.get("error", "unknown")) if parsed is Dictionary else raw
 		_set_banner(err, ThemeManager.ACCENT_ERROR)
 
 
+func _is_human_interactive() -> bool:
+	if _snapshot.is_empty():
+		return false
+	if bool(_snapshot.get("is_finished", false)):
+		return false
+	if bool(_snapshot.get("requires_curtain", false)):
+		return false
+	return str(_snapshot.get("current_seat_kind", "human")) == "human"
+
+
 func _apply_snapshot(snapshot: Dictionary) -> void:
+	if _ai_turn_timer != null:
+		_ai_turn_timer.stop()
 	_snapshot = snapshot
 	_highlighted_meld_ids.clear()
 	_refresh_translations()
@@ -277,6 +338,118 @@ func _apply_snapshot(snapshot: Dictionary) -> void:
 	_refresh_rack()
 	_refresh_action_bar()
 	_refresh_round_end_overlay()
+	_refresh_curtain_and_ai_turn()
+
+
+func _refresh_curtain_and_ai_turn() -> void:
+	var finished := bool(_snapshot.get("is_finished", false))
+	var requires_curtain := bool(_snapshot.get("requires_curtain", false))
+	var current_kind := str(_snapshot.get("current_seat_kind", "human"))
+
+	if finished:
+		hotseat_curtain.hide_curtain()
+		rack_view.set_interactive(false)
+		return
+
+	if requires_curtain:
+		_clear_hint_state()
+		guard_modal_overlay.visible = false
+		settings_modal_overlay.visible = false
+		rack_view.set_interactive(false)
+		var seat_key := str(_snapshot.get("current_turn", "south"))
+		var seat_name := str(_snapshot.get("current_seat_name", tr("seat." + seat_key)))
+		var has_pin := bool(_snapshot.get("current_seat_has_pin", false))
+		hotseat_curtain.show_for_seat(seat_key, seat_name, has_pin)
+		return
+
+	hotseat_curtain.hide_curtain()
+
+	if current_kind == "ai":
+		rack_view.set_interactive(false)
+		var ai_name := str(_snapshot.get("current_seat_name", tr("seat." + str(_snapshot.get("current_turn", "east")))))
+		_set_banner(tr("table.banner.ai_thinking") % ai_name, ThemeManager.ACCENT_INFO)
+		if _ai_turn_timer != null:
+			_ai_turn_timer.start()
+	else:
+		rack_view.set_interactive(true)
+
+
+func _on_ai_turn_timer_timeout() -> void:
+	if _bridge == null or _snapshot.is_empty():
+		return
+	if bool(_snapshot.get("is_finished", false)) or bool(_snapshot.get("requires_curtain", false)):
+		return
+	if str(_snapshot.get("current_seat_kind", "human")) != "ai":
+		return
+
+	var raw := str(_bridge.call("step_ai_turn_json"))
+	var parsed: Variant = JSON.parse_string(raw)
+	if parsed is Dictionary and bool(parsed.get("ok", false)):
+		var next_snap: Dictionary = parsed.get("snapshot", {})
+		var seat_key := str(parsed.get("seat", "east"))
+		var seat_name := _seat_display_name(seat_key)
+		var action_var: Variant = parsed.get("action", {})
+		var narration := _format_ai_action_banner(seat_name, action_var if action_var is Dictionary else {})
+		_clear_hint_state()
+		_apply_snapshot(next_snap)
+		if bool(next_snap.get("is_finished", false)):
+			Haptics.pulse_celebration()
+		if not narration.is_empty():
+			_set_banner(narration, ThemeManager.ACCENT_INFO)
+	else:
+		_handle_bridge_error(parsed)
+
+
+func _seat_display_name(seat_key: String) -> String:
+	for entry: Variant in _snapshot.get("seat_summaries", []):
+		if entry is Dictionary and str(entry.get("seat", "")) == seat_key:
+			var nm := str(entry.get("display_name", ""))
+			if not nm.is_empty():
+				return nm
+	return tr("seat." + seat_key)
+
+
+func _format_ai_action_banner(seat_name: String, suggested: Dictionary) -> String:
+	var inner: Variant = suggested.get("action", {})
+	if not (inner is Dictionary):
+		return ""
+	var action_name := str(inner.get("action", ""))
+	match action_name:
+		"draw_from_stock":
+			return tr("table.banner.ai_drew_stock") % seat_name
+		"draw_from_discard":
+			return tr("table.banner.ai_drew_discard") % seat_name
+		"discard":
+			return tr("table.banner.ai_discarded") % seat_name
+		"declare_indicator":
+			return tr("table.banner.ai_declared_indicator") % seat_name
+		"finish_round":
+			return tr("table.banner.ai_finished_round") % seat_name
+		"open_series":
+			return tr("table.banner.ai_opened_series") % seat_name
+		"open_pairs":
+			return tr("table.banner.ai_opened_pairs") % seat_name
+		"lay_off":
+			return tr("table.banner.ai_laid_off") % seat_name
+		_:
+			return ""
+
+
+func _on_hotseat_unlock_requested(seat: String, pin: String) -> void:
+	if _bridge == null:
+		return
+	var raw := str(_bridge.call("verify_hotseat_pin_json", seat, pin))
+	var parsed: Variant = JSON.parse_string(raw)
+	if parsed is Dictionary and bool(parsed.get("ok", false)) and bool(parsed.get("verified", false)):
+		Haptics.pulse_discard_confirm()
+		hotseat_curtain.hide_curtain()
+		var unlocked_snap: Dictionary = parsed.get("snapshot", {})
+		_clear_turn_transient_state()
+		_apply_snapshot(unlocked_snap)
+		var seat_name := str(unlocked_snap.get("current_seat_name", tr("seat." + seat)))
+		_set_banner(tr("hotseat.curtain.unlocked") % seat_name, ThemeManager.ACCENT_OK)
+	else:
+		hotseat_curtain.show_pin_error(tr("hotseat.curtain.wrong_pin"))
 
 
 func _clear_turn_transient_state() -> void:
@@ -292,11 +465,20 @@ func _clear_turn_transient_state() -> void:
 		rack_view.clear_selection()
 
 
+func _clear_hint_state() -> void:
+	_last_hint_payload = {}
+	if is_node_ready():
+		hint_banner_panel.visible = false
+		hint_banner_label.text = ""
+		rack_view.clear_hint_highlights()
+
+
 func _refresh_translations() -> void:
 	back_button.text = tr("table.back_lobby")
 	settings_button.text = tr("table.settings_button")
 	new_round_button.text = tr("table.new_round")
 
+	hint_button.text = tr("table.hint_button")
 	sort_runs_button.text = tr("table.sort_runs")
 	sort_sets_button.text = tr("table.sort_sets")
 	declare_indicator_button.text = tr("table.declare_indicator")
@@ -331,6 +513,7 @@ func _refresh_translations() -> void:
 	round_end_lobby_button.text = tr("table.back_lobby")
 
 	_sync_settings_controls()
+	_refresh_hint_banner_text()
 
 
 func _refresh_hud() -> void:
@@ -339,6 +522,8 @@ func _refresh_hud() -> void:
 	var variant := str(_snapshot.get("variant_id", _variant_id))
 	var mode := str(_snapshot.get("play_mode", _play_mode))
 	var folding: Variant = _snapshot.get("folding_mode", null)
+	var s_mode := str(_snapshot.get("session_mode", _session_mode))
+	var ai_diff := str(_snapshot.get("ai_difficulty", _ai_difficulty))
 
 	var variant_name := tr("variant." + variant + ".name")
 	if variant == "okey101" and folding != null:
@@ -346,9 +531,15 @@ func _refresh_hud() -> void:
 		variant_name = "%s (%s)" % [variant_name, tr(folding_key)]
 
 	var mode_name := tr("mode.partnership") if mode == "partnership" else tr("mode.solo")
-	session_title_label.text = "%s • %s" % [variant_name, mode_name]
+	var session_tag := ""
+	if s_mode == "hotseat":
+		session_tag = " • " + tr("lobby.hotseat_badge")
+	elif s_mode == "single_player":
+		session_tag = " • %s (%s)" % [tr("lobby.single_player_badge"), tr("ai.difficulty." + ai_diff)]
+	session_title_label.text = "%s • %s%s" % [variant_name, mode_name, session_tag]
 
 	var seat_key := str(_snapshot.get("current_turn", "south"))
+	var seat_name := str(_snapshot.get("current_seat_name", tr("seat." + seat_key)))
 	var phase := str(_snapshot.get("phase", "must_draw"))
 	var turn_num := int(_snapshot.get("turn_number", 1))
 	var phase_text := tr("table.phase." + phase)
@@ -361,7 +552,7 @@ func _refresh_hud() -> void:
 	turn_status_label.text = "%s #%d • %s • %s%s" % [
 		tr("table.turn_label"),
 		turn_num,
-		tr("seat." + seat_key),
+		seat_name,
 		phase_text,
 		extra_info,
 	]
@@ -397,13 +588,25 @@ func _refresh_seats_strip() -> void:
 		var lbl: Label = map[seat_key][1]
 		var is_active := seat_key == current_turn
 		var tile_count := int(entry.get("tile_count", 0))
+		var display_name := str(entry.get("display_name", tr("seat." + seat_key)))
+		var kind := str(entry.get("kind", "human"))
+		var has_pin := bool(entry.get("has_pin", false))
+
+		var role_tag := ""
+		if kind == "ai":
+			var ai_diff := str(entry.get("ai_difficulty", _ai_difficulty))
+			role_tag = " [AI:%s]" % tr("ai.difficulty." + ai_diff)
+		elif has_pin:
+			role_tag = " 🔒"
+
 		var team_tag := ""
 		if is_partnership:
 			var team_key := str(entry.get("team", "team_a"))
 			team_tag = " [%s]" % tr("team." + team_key)
 
-		var detail := "%s%s\n%d %s" % [
-			tr("seat." + seat_key),
+		var detail := "%s%s%s\n%d %s" % [
+			display_name,
+			role_tag,
 			team_tag,
 			tile_count,
 			tr("ui.bridge_tiles_unit"),
@@ -424,6 +627,7 @@ func _refresh_seats_strip() -> void:
 func _refresh_center_piles() -> void:
 	if _snapshot.is_empty():
 		return
+	var interactive := _is_human_interactive()
 	var ind: Variant = _snapshot.get("indicator", {})
 	var okey: Variant = _snapshot.get("okey_face", {})
 	var ind_text := _format_face(ind) if ind is Dictionary else "-"
@@ -437,7 +641,7 @@ func _refresh_center_piles() -> void:
 
 	var stock_rem := int(_snapshot.get("stock_remaining", 0))
 	draw_stock_button.text = "%s (%d)" % [tr("table.draw_stock"), stock_rem]
-	draw_stock_button.disabled = not bool(_snapshot.get("can_draw_stock", false))
+	draw_stock_button.disabled = (not interactive) or not bool(_snapshot.get("can_draw_stock", false))
 
 	var prev_discard: Variant = _snapshot.get("prev_discard_tile", null)
 	if prev_discard is Dictionary and not prev_discard.is_empty():
@@ -447,9 +651,9 @@ func _refresh_center_piles() -> void:
 		]
 	else:
 		draw_discard_button.text = "%s\n-" % tr("table.draw_discard")
-	draw_discard_button.disabled = not bool(_snapshot.get("can_draw_discard", false))
+	draw_discard_button.disabled = (not interactive) or not bool(_snapshot.get("can_draw_discard", false))
 
-	var can_discard_now := str(_snapshot.get("phase", "")) == "must_discard"
+	var can_discard_now := interactive and str(_snapshot.get("phase", "")) == "must_discard"
 	discard_drop_zone.drag_discard_enabled = (_discard_mode == DISCARD_MODE_DRAG_DROP) and can_discard_now
 	if _discard_mode == DISCARD_MODE_DRAG_DROP:
 		discard_drop_zone.set_labels(
@@ -537,41 +741,39 @@ func _refresh_action_bar() -> void:
 	var is_classic := variant == "classic"
 	var is_101 := variant == "okey101"
 	var must_discard := phase == "must_discard"
-	var finished := bool(_snapshot.get("is_finished", false))
+	var interactive := _is_human_interactive()
 
-	sort_runs_button.disabled = finished or _snapshot.is_empty()
-	sort_sets_button.disabled = finished or _snapshot.is_empty()
+	hint_button.disabled = not interactive
+	sort_runs_button.disabled = not interactive
+	sort_sets_button.disabled = not interactive
 
 	declare_indicator_button.visible = is_classic
-	declare_indicator_button.disabled = not bool(_snapshot.get("can_declare_indicator", false))
+	declare_indicator_button.disabled = (not interactive) or not bool(_snapshot.get("can_declare_indicator", false))
 
 	finish_round_button.visible = is_classic
 	var legal_finishes: Array = _snapshot.get("legal_finish_tile_ids", [])
-	var can_finish_selected := is_classic and must_discard and _selected_tile_id >= 0 and legal_finishes.has(_selected_tile_id)
+	var can_finish_selected := interactive and is_classic and must_discard and _selected_tile_id >= 0 and legal_finishes.has(_selected_tile_id)
 	finish_round_button.disabled = not can_finish_selected
 
 	meld_select_button.visible = is_101
-	meld_select_button.disabled = not must_discard
+	meld_select_button.disabled = (not interactive) or not must_discard
 	var multi_on := rack_view.is_multi_select_mode()
 	var multi_count := rack_view.get_multi_selected_ids().size()
 	stage_group_button.visible = is_101 and multi_on
-	stage_group_button.disabled = multi_count < 2
+	stage_group_button.disabled = (not interactive) or multi_count < 2
 	stage_group_button.text = "%s (%d)" % [tr("table.stage_group"), _staged_groups.size()]
 	open_series_button.visible = is_101
-	open_series_button.disabled = (not must_discard) or (_staged_groups.is_empty() and multi_count < 3)
+	open_series_button.disabled = (not interactive) or (not must_discard) or (_staged_groups.is_empty() and multi_count < 3)
 	open_pairs_button.visible = is_101
-	open_pairs_button.disabled = (not must_discard) or (_staged_groups.is_empty() and multi_count < 2)
+	open_pairs_button.disabled = (not interactive) or (not must_discard) or (_staged_groups.is_empty() and multi_count < 2)
 
-	var can_lay_off := is_101 and must_discard and bool(_snapshot.get("has_current_seat_opened", false)) and _selected_tile_id >= 0 and not (_snapshot.get("table_melds", []) as Array).is_empty()
+	var can_lay_off := interactive and is_101 and must_discard and bool(_snapshot.get("has_current_seat_opened", false)) and _selected_tile_id >= 0 and not (_snapshot.get("table_melds", []) as Array).is_empty()
 	lay_off_button.visible = is_101
 	lay_off_button.disabled = not can_lay_off
 
-	# Explicit two-step discard confirmation button:
-	# - Active when `select_confirm` is chosen and a tile is selected during `must_discard`.
-	# - Disabled in `drag_drop` mode (user drags to the highlighted DiscardDropZone instead).
 	var show_confirm := _discard_mode == DISCARD_MODE_SELECT_CONFIRM
 	confirm_discard_button.visible = show_confirm
-	confirm_discard_button.disabled = (not must_discard) or _selected_tile_id < 0 or multi_on
+	confirm_discard_button.disabled = (not interactive) or (not must_discard) or _selected_tile_id < 0 or multi_on
 	if _selected_tile_id >= 0 and not _selected_tile_data.is_empty():
 		confirm_discard_button.text = "%s (%s)" % [
 			tr("table.confirm_discard"),
@@ -602,7 +804,7 @@ func _format_round_summary(summary: Dictionary) -> String:
 		if outcome_kind == "won" or outcome_kind == "win":
 			var winner := str(outcome.get("winner", "south"))
 			var finish_kind := str(outcome.get("finish_kind", "normal"))
-			lines.append("%s: %s (%s)" % [tr("table.round_end.winner"), tr("seat." + winner), finish_kind])
+			lines.append("%s: %s (%s)" % [tr("table.round_end.winner"), _seat_display_name(winner), finish_kind])
 		else:
 			lines.append(tr("table.round_end.draw"))
 
@@ -620,32 +822,106 @@ func _format_round_summary(summary: Dictionary) -> String:
 			var arr: Variant = deltas.get("deltas", deltas.get("seats", []))
 			if arr is Array and arr.size() == 4:
 				lines.append("%s: %+d | %s: %+d | %s: %+d | %s: %+d" % [
-					tr("seat.south"), int(arr[0]),
-					tr("seat.east"), int(arr[1]),
-					tr("seat.north"), int(arr[2]),
-					tr("seat.west"), int(arr[3]),
+					_seat_display_name("south"), int(arr[0]),
+					_seat_display_name("east"), int(arr[1]),
+					_seat_display_name("north"), int(arr[2]),
+					_seat_display_name("west"), int(arr[3]),
 				])
 	return "\n".join(lines)
 
 
-func _on_draw_stock_pressed() -> void:
-	if _bridge == null:
+func _on_hint_pressed() -> void:
+	if _bridge == null or not _is_human_interactive():
 		return
 	Haptics.pulse_select()
+	var raw := str(_bridge.call("get_hint_json"))
+	var parsed: Variant = JSON.parse_string(raw)
+	if parsed is Dictionary and bool(parsed.get("ok", false)):
+		_last_hint_payload = parsed
+		_refresh_hint_banner_text()
+		hint_banner_panel.visible = true
+		_apply_hint_visual_highlights(parsed.get("action", {}))
+	else:
+		_handle_bridge_error(parsed)
+
+
+func _on_hint_close_pressed() -> void:
+	Haptics.pulse_select()
+	_clear_hint_state()
+	_highlighted_meld_ids.clear()
+	_refresh_melds_panel()
+
+
+func _refresh_hint_banner_text() -> void:
+	if _last_hint_payload.is_empty():
+		return
+	var is_en := I18nManager.get_locale() == "en"
+	var summary := str(_last_hint_payload.get("summary_en" if is_en else "summary_tr", ""))
+	var confidence := int(_last_hint_payload.get("confidence", 0))
+	hint_banner_label.text = "💡 %s (%s: %d%%)" % [
+		summary,
+		tr("table.hint.confidence"),
+		confidence,
+	]
+
+
+func _apply_hint_visual_highlights(suggested: Variant) -> void:
+	var hint_tile_ids: Array[int] = []
+	_highlighted_meld_ids.clear()
+	if suggested is Dictionary:
+		var inner: Variant = suggested.get("action", {})
+		if inner is Dictionary:
+			var act_name := str(inner.get("action", ""))
+			var payload_val: Variant = inner.get("payload", null)
+			match act_name:
+				"discard":
+					if payload_val != null:
+						hint_tile_ids.append(int(payload_val))
+				"finish_round":
+					if payload_val is Dictionary:
+						hint_tile_ids.append(int(payload_val.get("discard_tile", -1)))
+				"open_series":
+					if payload_val is Dictionary:
+						for meld: Variant in payload_val.get("melds", []):
+							if meld is Array:
+								for tid: Variant in meld:
+									hint_tile_ids.append(int(tid))
+				"open_pairs":
+					if payload_val is Dictionary:
+						for pair: Variant in payload_val.get("pairs", []):
+							if pair is Array:
+								for tid: Variant in pair:
+									hint_tile_ids.append(int(tid))
+				"lay_off":
+					if payload_val is Dictionary:
+						hint_tile_ids.append(int(payload_val.get("tile_id", -1)))
+						var mid := int(payload_val.get("target_meld_id", -1))
+						if mid > 0:
+							_highlighted_meld_ids.append(mid)
+	rack_view.set_hint_tile_ids(hint_tile_ids)
+	_refresh_melds_panel()
+
+
+func _on_draw_stock_pressed() -> void:
+	if _bridge == null or not _is_human_interactive():
+		return
+	Haptics.pulse_select()
+	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("draw_from_stock_json")))
 	_handle_bridge_action_result(parsed, tr("table.banner.drew_stock"))
 
 
 func _on_draw_discard_pressed() -> void:
-	if _bridge == null:
+	if _bridge == null or not _is_human_interactive():
 		return
 	Haptics.pulse_select()
+	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("draw_from_discard_json")))
 	_handle_bridge_action_result(parsed, tr("table.banner.drew_discard"))
 
 
 func _on_sort_pressed(mode: String) -> void:
-	if _bridge == null:
+	if _bridge == null or not _is_human_interactive():
 		return
 	Haptics.pulse_select()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("sort_rack_json", mode)))
@@ -653,8 +929,9 @@ func _on_sort_pressed(mode: String) -> void:
 
 
 func _on_declare_indicator_pressed() -> void:
-	if _bridge == null:
+	if _bridge == null or not _is_human_interactive():
 		return
+	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("declare_indicator_json")))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		Haptics.pulse_celebration()
@@ -665,8 +942,9 @@ func _on_declare_indicator_pressed() -> void:
 
 
 func _on_finish_classic_pressed() -> void:
-	if _bridge == null or _selected_tile_id < 0:
+	if _bridge == null or not _is_human_interactive() or _selected_tile_id < 0:
 		return
+	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("finish_classic_round_json", _selected_tile_id)))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		Haptics.pulse_celebration()
@@ -696,11 +974,12 @@ func _on_stage_group_pressed() -> void:
 
 
 func _on_open_series_pressed() -> void:
-	if _bridge == null:
+	if _bridge == null or not _is_human_interactive():
 		return
 	var groups := _collect_opening_groups()
 	if groups.is_empty():
 		return
+	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("open_101_series_json", JSON.stringify(groups))))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		Haptics.pulse_celebration()
@@ -712,7 +991,7 @@ func _on_open_series_pressed() -> void:
 
 
 func _on_open_pairs_pressed() -> void:
-	if _bridge == null:
+	if _bridge == null or not _is_human_interactive():
 		return
 	var groups := _collect_opening_groups()
 	var pairs: Array = []
@@ -724,6 +1003,7 @@ func _on_open_pairs_pressed() -> void:
 				idx += 2
 	if pairs.is_empty():
 		return
+	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("open_101_pairs_json", JSON.stringify(pairs))))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		Haptics.pulse_celebration()
@@ -743,7 +1023,7 @@ func _collect_opening_groups() -> Array:
 
 
 func _on_lay_off_button_pressed() -> void:
-	if _bridge == null or _selected_tile_id < 0:
+	if _bridge == null or not _is_human_interactive() or _selected_tile_id < 0:
 		return
 	var guard_raw := str(_bridge.call("check_discard_guard_json", _selected_tile_id))
 	var guard_data: Variant = JSON.parse_string(guard_raw)
@@ -759,12 +1039,13 @@ func _on_lay_off_button_pressed() -> void:
 
 
 func _on_meld_card_pressed(meld_id: int) -> void:
-	if _bridge == null or _selected_tile_id < 0:
+	if _bridge == null or not _is_human_interactive() or _selected_tile_id < 0:
 		return
 	_execute_lay_off(_selected_tile_id, meld_id, "auto")
 
 
 func _execute_lay_off(tile_id: int, meld_id: int, placement: String) -> void:
+	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("lay_off_101_json", tile_id, meld_id, placement)))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		Haptics.pulse_celebration()
@@ -776,7 +1057,7 @@ func _execute_lay_off(tile_id: int, meld_id: int, placement: String) -> void:
 
 
 func _on_confirm_discard_pressed() -> void:
-	if _discard_mode != DISCARD_MODE_SELECT_CONFIRM:
+	if _discard_mode != DISCARD_MODE_SELECT_CONFIRM or not _is_human_interactive():
 		return
 	if _selected_tile_id < 0:
 		return
@@ -784,7 +1065,7 @@ func _on_confirm_discard_pressed() -> void:
 
 
 func _on_discard_zone_dropped(tile_id: int) -> void:
-	if _discard_mode != DISCARD_MODE_DRAG_DROP:
+	if _discard_mode != DISCARD_MODE_DRAG_DROP or not _is_human_interactive():
 		return
 	_attempt_discard_tile(tile_id)
 
@@ -812,7 +1093,6 @@ func _attempt_discard_tile(tile_id: int) -> void:
 				_open_guard_warn_sheet(tile_id, report)
 				return
 
-	# Safe discard (or guard turned off, or winning Okey discard with `is_safe == true`):
 	_commit_discard(tile_id, _guard_mode == GUARD_MODE_OFF)
 
 
@@ -860,7 +1140,6 @@ func _open_guard_warn_sheet(tile_id: int, report: Dictionary) -> void:
 	var can_direct_layoff := bool(report.get("is_playable_on_table", false)) and bool(_snapshot.get("has_current_seat_opened", false)) and not targets.is_empty()
 	guard_lay_off_button.visible = can_direct_layoff
 	guard_modal_overlay.visible = true
-	# Default safely to Cancel!
 	guard_cancel_button.grab_focus()
 
 
@@ -895,6 +1174,7 @@ func _on_guard_force_discard_pressed() -> void:
 
 
 func _commit_discard(tile_id: int, force: bool) -> void:
+	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("discard_tile_json", tile_id, force)))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		var next_snap: Dictionary = parsed.get("snapshot", {})
@@ -904,7 +1184,8 @@ func _commit_discard(tile_id: int, force: bool) -> void:
 			Haptics.pulse_discard_confirm()
 		_clear_turn_transient_state()
 		_apply_snapshot(next_snap)
-		_set_banner(tr("table.banner.discarded"), ThemeManager.ACCENT_OK)
+		if _is_human_interactive():
+			_set_banner(tr("table.banner.discarded"), ThemeManager.ACCENT_OK)
 	elif parsed is Dictionary and bool(parsed.get("blocked_by_guard", false)):
 		Haptics.pulse_guard_warning()
 		_open_guard_warn_sheet(tile_id, parsed.get("guard_report", {}))
@@ -923,7 +1204,7 @@ func _on_rack_multi_selection_changed(_tile_ids: Array[int]) -> void:
 
 
 func _on_rack_slot_move_requested(from_row: int, from_col: int, to_row: int, to_col: int) -> void:
-	if _bridge == null:
+	if _bridge == null or not _is_human_interactive():
 		return
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("move_rack_tile_json", from_row, from_col, to_row, to_col)))
 	_handle_bridge_action_result(parsed, "")
@@ -954,6 +1235,8 @@ func _on_new_round_pressed() -> void:
 
 
 func _on_back_to_lobby_pressed() -> void:
+	if _ai_turn_timer != null:
+		_ai_turn_timer.stop()
 	Haptics.pulse_select()
 	get_tree().change_scene_to_file(LOBBY_SCENE_PATH)
 
@@ -1016,7 +1299,7 @@ func _sync_settings_controls() -> void:
 func _handle_bridge_action_result(parsed: Variant, success_banner: String) -> void:
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		_apply_snapshot(parsed.get("snapshot", {}))
-		if not success_banner.is_empty():
+		if not success_banner.is_empty() and _is_human_interactive():
 			_set_banner(success_banner, ThemeManager.ACCENT_OK)
 	else:
 		_handle_bridge_error(parsed)

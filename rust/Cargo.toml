@@ -12,8 +12,11 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 godot = { version = "0.5", features = ["api-4-4"] }
 libreokey-101 = { git = "https://github.com/libreokey/core.git", branch = "main" }
+libreokey-ai = { git = "https://github.com/libreokey/core.git", branch = "main" }
 libreokey-classic = { git = "https://github.com/libreokey/core.git", branch = "main" }
 libreokey-core = { git = "https://github.com/libreokey/core.git", branch = "main" }
+libreokey-tutorial = { git = "https://github.com/libreokey/core.git", branch = "main" }
+libreokey-view = { git = "https://github.com/libreokey/core.git", branch = "main" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

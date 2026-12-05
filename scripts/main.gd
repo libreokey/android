@@ -1,10 +1,18 @@
 extends Control
-## Main mobile shell scene providing variant/play-mode selection into the mis-tap-protected
-## 2D game table, safe-area insets, >=48dp touch controls, TR+EN localization, eye-friendly /
-## colorblind tile palettes, and LibreOkeyBridge diagnostics.
+## Main offline, account-free mobile Home Menu offering 3 clear >=48dp paths:
+## 1. Single Player (Klasik / 101 Non-Folding / 101 Folding, Solo / 2v2 Partnership, Easy / Medium / Hard AI)
+## 2. Hotseat (Pass & Play / Elden Ele) setup with optional per-seat PINs & AI fill
+## 3. Touch Spotlight Tutorial Menu (3 Basic + 4 Advanced lessons with local progress)
+##
+## Also preserves the eye-friendly / colorblind tile palette preview and LibreOkeyBridge diagnostics.
 
 const GAME_TABLE_SCENE_PATH := "res://scenes/game_table.tscn"
+const HOTSEAT_SETUP_SCENE_PATH := "res://scenes/hotseat_setup.tscn"
+const TUTORIAL_MENU_SCENE_PATH := "res://scenes/tutorial_menu.tscn"
 const LAUNCH_META_KEY := &"libreokey_launch_config"
+const TUTORIAL_PROGRESS_PATH := "user://tutorial_progress.cfg"
+const SECTION_COMPLETED := "completed"
+const TOTAL_TUTORIALS := 7
 
 const PREVIEW_TILES := [
 	{"kind": "numbered", "color": "red", "number": 7},
@@ -16,34 +24,49 @@ const PREVIEW_TILES := [
 
 const VARIANT_CYCLE := ["classic", "okey101"]
 
-@onready var safe_area_container: MarginContainer = $SafeAreaContainer
-@onready var app_title_label: Label = $SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/BrandTitles/AppTitleLabel
-@onready var app_subtitle_label: Label = $SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/BrandTitles/AppSubtitleLabel
-@onready var lang_tr_button: Button = $SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/ControlsRow/LangTrButton
-@onready var lang_en_button: Button = $SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/ControlsRow/LangEnButton
-@onready var colorblind_toggle: CheckButton = $SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/ControlsRow/ColorblindToggle
+@onready var safe_area_container: MarginContainer = %SafeAreaContainer
+@onready var app_title_label: Label = %AppTitleLabel
+@onready var app_subtitle_label: Label = %AppSubtitleLabel
+@onready var lang_tr_button: Button = %LangTrButton
+@onready var lang_en_button: Button = %LangEnButton
+@onready var colorblind_toggle: CheckButton = %ColorblindToggle
 
-@onready var launch_title_label: Label = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchHeaderRow/LaunchTitleLabel
-@onready var launch_guard_hint_label: Label = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchHeaderRow/LaunchGuardHintLabel
-@onready var variant_classic_button: Button = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow/VariantClassicButton
-@onready var variant_101_non_fold_button: Button = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow/Variant101NonFoldButton
-@onready var variant_101_fold_button: Button = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow/Variant101FoldButton
-@onready var mode_solo_button: Button = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow/ModeSoloButton
-@onready var mode_partnership_button: Button = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow/ModePartnershipButton
-@onready var start_table_button: Button = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow/StartTableButton
+@onready var single_player_panel: PanelContainer = %SinglePlayerPanel
+@onready var launch_title_label: Label = %LaunchTitleLabel
+@onready var launch_guard_hint_label: Label = %LaunchGuardHintLabel
+@onready var variant_classic_button: Button = %VariantClassicButton
+@onready var variant_101_non_fold_button: Button = %Variant101NonFoldButton
+@onready var variant_101_fold_button: Button = %Variant101FoldButton
+@onready var mode_solo_button: Button = %ModeSoloButton
+@onready var mode_partnership_button: Button = %ModePartnershipButton
+@onready var ai_easy_button: Button = %AiEasyButton
+@onready var ai_medium_button: Button = %AiMediumButton
+@onready var ai_hard_button: Button = %AiHardButton
+@onready var start_table_button: Button = %StartTableButton
 
-@onready var tile_preview_title_label: Label = $SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/TableHeaderRow/TilePreviewTitleLabel
-@onready var palette_mode_label: Label = $SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/TableHeaderRow/PaletteModeLabel
-@onready var tile_preview_hint_label: Label = $SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/TilePreviewHintLabel
-@onready var tile_preview_row: HBoxContainer = $SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/TilePreviewRow
-@onready var indicator_demo_label: Label = $SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/IndicatorDemoLabel
-@onready var switch_variant_button: Button = $SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/TableActionsRow/SwitchVariantButton
-@onready var refresh_deal_button: Button = $SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/TableActionsRow/RefreshDealButton
+@onready var hotseat_card_panel: PanelContainer = %HotseatCardPanel
+@onready var hotseat_card_title_label: Label = %HotseatCardTitleLabel
+@onready var hotseat_card_desc_label: Label = %HotseatCardDescLabel
+@onready var open_hotseat_button: Button = %OpenHotseatButton
 
-@onready var bridge_title_label: Label = $SafeAreaContainer/RootVBox/ContentRow/BridgePanel/BridgeVBox/BridgeTitleLabel
-@onready var bridge_status_label: Label = $SafeAreaContainer/RootVBox/ContentRow/BridgePanel/BridgeVBox/BridgeStatusLabel
-@onready var bridge_details_label: RichTextLabel = $SafeAreaContainer/RootVBox/ContentRow/BridgePanel/BridgeVBox/BridgeDetailsLabel
-@onready var footer_label: Label = $SafeAreaContainer/RootVBox/FooterLabel
+@onready var tutorial_card_panel: PanelContainer = %TutorialCardPanel
+@onready var tutorial_card_title_label: Label = %TutorialCardTitleLabel
+@onready var tutorial_progress_label: Label = %TutorialProgressLabel
+@onready var tutorial_card_desc_label: Label = %TutorialCardDescLabel
+@onready var open_tutorial_button: Button = %OpenTutorialButton
+
+@onready var tile_preview_title_label: Label = %TilePreviewTitleLabel
+@onready var palette_mode_label: Label = %PaletteModeLabel
+@onready var tile_preview_hint_label: Label = %TilePreviewHintLabel
+@onready var tile_preview_row: HBoxContainer = %TilePreviewRow
+@onready var indicator_demo_label: Label = %IndicatorDemoLabel
+@onready var switch_variant_button: Button = %SwitchVariantButton
+@onready var refresh_deal_button: Button = %RefreshDealButton
+
+@onready var bridge_title_label: Label = %BridgeTitleLabel
+@onready var bridge_status_label: Label = %BridgeStatusLabel
+@onready var bridge_details_label: RichTextLabel = %BridgeDetailsLabel
+@onready var footer_label: Label = %FooterLabel
 
 var _bridge: Object = null
 var _variant_index: int = 0
@@ -52,10 +75,12 @@ var _deal_seed: int = 42
 var _selected_variant_id: String = "classic"
 var _selected_folding_mode: String = "non_folding"
 var _selected_play_mode: String = "solo"
+var _selected_ai_difficulty: String = "medium"
 
 
 func _ready() -> void:
 	_init_bridge()
+	_apply_card_styles()
 	_apply_touch_target_minimums()
 	_apply_safe_area()
 
@@ -70,7 +95,13 @@ func _ready() -> void:
 	variant_101_fold_button.pressed.connect(func() -> void: _select_table_variant("okey101", "folding"))
 	mode_solo_button.pressed.connect(func() -> void: _select_play_mode("solo"))
 	mode_partnership_button.pressed.connect(func() -> void: _select_play_mode("partnership"))
+	ai_easy_button.pressed.connect(func() -> void: _select_ai_difficulty("easy"))
+	ai_medium_button.pressed.connect(func() -> void: _select_ai_difficulty("medium"))
+	ai_hard_button.pressed.connect(func() -> void: _select_ai_difficulty("hard"))
 	start_table_button.pressed.connect(_on_start_table_pressed)
+
+	open_hotseat_button.pressed.connect(_on_open_hotseat_pressed)
+	open_tutorial_button.pressed.connect(_on_open_tutorial_pressed)
 
 	I18nManager.locale_changed.connect(_on_locale_changed)
 	ThemeManager.theme_changed.connect(_on_theme_changed)
@@ -90,6 +121,12 @@ func _init_bridge() -> void:
 		_bridge = ClassDB.instantiate(&"LibreOkeyBridge")
 
 
+func _apply_card_styles() -> void:
+	single_player_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_OK))
+	hotseat_card_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_WARN))
+	tutorial_card_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_INFO))
+
+
 func _apply_safe_area() -> void:
 	ThemeManager.apply_safe_area_margins(safe_area_container, 16)
 
@@ -104,7 +141,12 @@ func _apply_touch_target_minimums() -> void:
 		variant_101_fold_button,
 		mode_solo_button,
 		mode_partnership_button,
+		ai_easy_button,
+		ai_medium_button,
+		ai_hard_button,
 		start_table_button,
+		open_hotseat_button,
+		open_tutorial_button,
 		switch_variant_button,
 		refresh_deal_button,
 	]
@@ -127,6 +169,12 @@ func _select_play_mode(play_mode: String) -> void:
 	_sync_launch_selector_buttons()
 
 
+func _select_ai_difficulty(difficulty: String) -> void:
+	Haptics.pulse_select()
+	_selected_ai_difficulty = difficulty
+	_sync_launch_selector_buttons()
+
+
 func _sync_launch_selector_buttons() -> void:
 	variant_classic_button.set_pressed_no_signal(_selected_variant_id == "classic")
 	variant_101_non_fold_button.set_pressed_no_signal(
@@ -137,6 +185,9 @@ func _sync_launch_selector_buttons() -> void:
 	)
 	mode_solo_button.set_pressed_no_signal(_selected_play_mode == "solo")
 	mode_partnership_button.set_pressed_no_signal(_selected_play_mode == "partnership")
+	ai_easy_button.set_pressed_no_signal(_selected_ai_difficulty == "easy")
+	ai_medium_button.set_pressed_no_signal(_selected_ai_difficulty == "medium")
+	ai_hard_button.set_pressed_no_signal(_selected_ai_difficulty == "hard")
 
 
 func _on_start_table_pressed() -> void:
@@ -145,13 +196,27 @@ func _on_start_table_pressed() -> void:
 		get_tree().set_meta(
 			LAUNCH_META_KEY,
 			{
+				"session_mode": "single_player",
 				"variant_id": _selected_variant_id,
 				"play_mode": _selected_play_mode,
 				"folding_mode": _selected_folding_mode,
+				"ai_difficulty": _selected_ai_difficulty,
 				"seed": _deal_seed,
 			},
 		)
 		get_tree().change_scene_to_file(GAME_TABLE_SCENE_PATH)
+
+
+func _on_open_hotseat_pressed() -> void:
+	Haptics.pulse_select()
+	if get_tree() != null:
+		get_tree().change_scene_to_file(HOTSEAT_SETUP_SCENE_PATH)
+
+
+func _on_open_tutorial_pressed() -> void:
+	Haptics.pulse_select()
+	if get_tree() != null:
+		get_tree().change_scene_to_file(TUTORIAL_MENU_SCENE_PATH)
 
 
 func _on_locale_changed(_locale: String) -> void:
@@ -179,6 +244,7 @@ func _on_refresh_deal_pressed() -> void:
 
 func _refresh_all() -> void:
 	_refresh_translations()
+	_refresh_tutorial_progress_badge()
 	_refresh_palette_and_tiles()
 	_refresh_bridge_readout()
 
@@ -192,14 +258,25 @@ func _refresh_translations() -> void:
 	lang_en_button.set_pressed_no_signal(I18nManager.get_locale() == "en")
 
 	colorblind_toggle.text = tr("ui.colorblind_mode")
-	launch_title_label.text = tr("lobby.launch_title")
+	launch_title_label.text = tr("lobby.single_player_title")
 	launch_guard_hint_label.text = tr("lobby.launch_hint")
 	variant_classic_button.text = tr("lobby.variant_classic")
 	variant_101_non_fold_button.text = tr("lobby.variant_101_non_folding")
 	variant_101_fold_button.text = tr("lobby.variant_101_folding")
 	mode_solo_button.text = tr("mode.solo")
 	mode_partnership_button.text = tr("mode.partnership")
-	start_table_button.text = tr("lobby.start_table")
+	ai_easy_button.text = tr("ai.difficulty.easy")
+	ai_medium_button.text = tr("ai.difficulty.medium")
+	ai_hard_button.text = tr("ai.difficulty.hard")
+	start_table_button.text = tr("lobby.start_single_player")
+
+	hotseat_card_title_label.text = tr("lobby.hotseat_title")
+	hotseat_card_desc_label.text = tr("lobby.hotseat_desc")
+	open_hotseat_button.text = tr("lobby.hotseat_open")
+
+	tutorial_card_title_label.text = tr("lobby.tutorial_title")
+	tutorial_card_desc_label.text = tr("lobby.tutorial_desc")
+	open_tutorial_button.text = tr("lobby.tutorial_open")
 
 	tile_preview_title_label.text = tr("ui.tile_preview_title")
 	tile_preview_hint_label.text = tr("ui.tile_preview_hint")
@@ -207,6 +284,16 @@ func _refresh_translations() -> void:
 	refresh_deal_button.text = tr("ui.preview_deal_button")
 	bridge_title_label.text = tr("ui.bridge_title")
 	footer_label.text = tr("ui.touch_budget_note")
+
+
+func _refresh_tutorial_progress_badge() -> void:
+	var completed := 0
+	var cfg := ConfigFile.new()
+	if cfg.load(TUTORIAL_PROGRESS_PATH) == OK and cfg.has_section(SECTION_COMPLETED):
+		for key: String in cfg.get_section_keys(SECTION_COMPLETED):
+			if bool(cfg.get_value(SECTION_COMPLETED, key, false)):
+				completed += 1
+	tutorial_progress_label.text = tr("tutorial.menu.progress_badge") % [completed, TOTAL_TUTORIALS]
 
 
 func _refresh_palette_and_tiles() -> void:

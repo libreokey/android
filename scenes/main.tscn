@@ -22,6 +22,7 @@ grow_vertical = 2
 color = Color(0.117647, 0.141176, 0.168627, 1)
 
 [node name="SafeAreaContainer" type="MarginContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -58,11 +59,13 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
 [node name="AppTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/BrandTitles"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "LibreOkey"
 
 [node name="AppSubtitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/BrandTitles"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
 theme_override_font_sizes/font_size = 14
@@ -73,6 +76,7 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="LangTrButton" type="Button" parent="SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/ControlsRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(56, 48)
 layout_mode = 2
 toggle_mode = true
@@ -80,180 +84,315 @@ button_pressed = true
 text = "TR"
 
 [node name="LangEnButton" type="Button" parent="SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/ControlsRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(56, 48)
 layout_mode = 2
 toggle_mode = true
 text = "EN"
 
 [node name="ColorblindToggle" type="CheckButton" parent="SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/ControlsRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(140, 48)
 layout_mode = 2
 text = "Renk Körlüğü Modu"
 
-[node name="LaunchPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
+[node name="BodyScroll" type="ScrollContainer" parent="SafeAreaContainer/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BodyVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="SinglePlayerPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox"]
+unique_name_in_owner = true
 layout_mode = 2
 
-[node name="LaunchVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/LaunchPanel"]
+[node name="SinglePlayerVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="LaunchHeaderRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox"]
+[node name="SinglePlayerHeaderRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="LaunchTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchHeaderRow"]
+[node name="LaunchTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox/SinglePlayerHeaderRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 18
-text = "Mobil Oyun Masası"
+text = "Tek Oyunculu (Çevrimdışı Yapay Zeka)"
 
-[node name="LaunchGuardHintLabel" type="Label" parent="SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchHeaderRow"]
+[node name="LaunchGuardHintLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox/SinglePlayerHeaderRow"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_colors/font_color = Color(0.27451, 0.639216, 0.478431, 1)
 theme_override_font_sizes/font_size = 13
-text = "Yanlış Dokunma Koruması & 101 Hamle Koruyucusu"
+text = "Hesapsız • İpucu Al & 101 Hamle Koruyucusu"
 
-[node name="LaunchSelectorsRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox"]
+[node name="VariantSelectorsRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
-[node name="VariantClassicButton" type="Button" parent="SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow"]
-custom_minimum_size = Vector2(128, 48)
+[node name="VariantClassicButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox/VariantSelectorsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 button_pressed = true
 text = "Klasik"
 
-[node name="Variant101NonFoldButton" type="Button" parent="SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow"]
-custom_minimum_size = Vector2(152, 48)
+[node name="Variant101NonFoldButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox/VariantSelectorsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 text = "101 Katlamasız"
 
-[node name="Variant101FoldButton" type="Button" parent="SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow"]
-custom_minimum_size = Vector2(152, 48)
+[node name="Variant101FoldButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox/VariantSelectorsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 text = "101 Katlamalı"
 
-[node name="ModeSoloButton" type="Button" parent="SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow"]
-custom_minimum_size = Vector2(120, 48)
+[node name="ModeAndAiRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ModeSoloButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox/ModeAndAiRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 button_pressed = true
 text = "Tekli 4p"
 
-[node name="ModePartnershipButton" type="Button" parent="SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow"]
-custom_minimum_size = Vector2(128, 48)
+[node name="ModePartnershipButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox/ModeAndAiRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 text = "2v2 Ortili"
 
-[node name="StartTableButton" type="Button" parent="SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow"]
-custom_minimum_size = Vector2(176, 48)
+[node name="AiEasyButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox/ModeAndAiRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Masayı Başlat"
+toggle_mode = true
+text = "Kolay"
 
-[node name="ContentRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox"]
+[node name="AiMediumButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox/ModeAndAiRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Orta"
+
+[node name="AiHardButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox/ModeAndAiRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Zor"
+
+[node name="StartTableButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SinglePlayerPanel/SinglePlayerVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 52)
+layout_mode = 2
+text = "Tek Oyunculu Başlat"
+
+[node name="SecondaryModesRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HotseatCardPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SecondaryModesRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HotseatCardVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SecondaryModesRow/HotseatCardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HotseatCardTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SecondaryModesRow/HotseatCardPanel/HotseatCardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Hotseat (Elden Ele)"
+
+[node name="HotseatCardDescLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SecondaryModesRow/HotseatCardPanel/HotseatCardVBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = "Tek cihazda 1–4 insan oyuncu, gizlilik perdesi, isteğe bağlı PIN ve AI botlar"
+autowrap_mode = 3
+
+[node name="OpenHotseatButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SecondaryModesRow/HotseatCardPanel/HotseatCardVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+text = "Hotseat Kur"
+
+[node name="TutorialCardPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SecondaryModesRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TutorialCardVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SecondaryModesRow/TutorialCardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TutorialCardHeaderRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SecondaryModesRow/TutorialCardPanel/TutorialCardVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TutorialCardTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SecondaryModesRow/TutorialCardPanel/TutorialCardVBox/TutorialCardHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "Dokunmatik Öğretici"
+
+[node name="TutorialProgressLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SecondaryModesRow/TutorialCardPanel/TutorialCardVBox/TutorialCardHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.27451, 0.639216, 0.478431, 1)
+theme_override_font_sizes/font_size = 13
+text = "0 / 7"
+
+[node name="TutorialCardDescLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SecondaryModesRow/TutorialCardPanel/TutorialCardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = "Temel (3) ve İleri Seviye (4) etkileşimli dersler, dokunmatik spotlight rehberi"
+autowrap_mode = 3
+
+[node name="OpenTutorialButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/SecondaryModesRow/TutorialCardPanel/TutorialCardVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+text = "Öğreticiyi Aç"
+
+[node name="ContentRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox"]
+layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TablePanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/ContentRow"]
+[node name="TablePanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 1.35
 theme_type_variation = &"FeltPanel"
 
-[node name="TableVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/ContentRow/TablePanel"]
+[node name="TableVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/TablePanel"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="TableHeaderRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox"]
+[node name="TableHeaderRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/TablePanel/TableVBox"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="TilePreviewTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/TableHeaderRow"]
+[node name="TilePreviewTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/TablePanel/TableVBox/TableHeaderRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "Taş Paleti ve Masa Önizlemesi"
 
-[node name="PaletteModeLabel" type="Label" parent="SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/TableHeaderRow"]
+[node name="PaletteModeLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/TablePanel/TableVBox/TableHeaderRow"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.831373, 0.898039, 0.862745, 1)
 theme_override_font_sizes/font_size = 13
 text = "Yumuşatılmış Göz Yormayan Palet"
 
-[node name="TilePreviewHintLabel" type="Label" parent="SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox"]
+[node name="TilePreviewHintLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/TablePanel/TableVBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.831373, 0.898039, 0.862745, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Mat keçe masa üzerinde fildişi taş okunabilirliği"
 
-[node name="TilePreviewRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox"]
+[node name="TilePreviewRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/TablePanel/TableVBox"]
+unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 3
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="IndicatorDemoLabel" type="Label" parent="SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox"]
+[node name="IndicatorDemoLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/TablePanel/TableVBox"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Gösterge -> Okey Çözümleme"
 autowrap_mode = 3
 
-[node name="TableActionsRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox"]
+[node name="TableActionsRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/TablePanel/TableVBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="SwitchVariantButton" type="Button" parent="SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/TableActionsRow"]
+[node name="SwitchVariantButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/TablePanel/TableVBox/TableActionsRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Varyant Değiştir"
 
-[node name="RefreshDealButton" type="Button" parent="SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/TableActionsRow"]
+[node name="RefreshDealButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/TablePanel/TableVBox/TableActionsRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(180, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Örnek Dağıtım Yenile"
 
-[node name="BridgePanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/ContentRow"]
+[node name="BridgePanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="BridgeVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/ContentRow/BridgePanel"]
+[node name="BridgeVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/BridgePanel"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
-[node name="BridgeTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/ContentRow/BridgePanel/BridgeVBox"]
+[node name="BridgeTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/BridgePanel/BridgeVBox"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "libreokey/core GDExtension Köprüsü"
 
-[node name="BridgeStatusLabel" type="Label" parent="SafeAreaContainer/RootVBox/ContentRow/BridgePanel/BridgeVBox"]
+[node name="BridgeStatusLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/BridgePanel/BridgeVBox"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "..."
 autowrap_mode = 3
 
-[node name="BridgeDivider" type="HSeparator" parent="SafeAreaContainer/RootVBox/ContentRow/BridgePanel/BridgeVBox"]
+[node name="BridgeDivider" type="HSeparator" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/BridgePanel/BridgeVBox"]
 layout_mode = 2
 
-[node name="BridgeDetailsLabel" type="RichTextLabel" parent="SafeAreaContainer/RootVBox/ContentRow/BridgePanel/BridgeVBox"]
+[node name="BridgeDetailsLabel" type="RichTextLabel" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/ContentRow/BridgePanel/BridgeVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/normal_font_size = 14
+theme_override_font_sizes/normal_font_size = 13
 text = ""
 
 [node name="FooterLabel" type="Label" parent="SafeAreaContainer/RootVBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
 theme_override_font_sizes/font_size = 13

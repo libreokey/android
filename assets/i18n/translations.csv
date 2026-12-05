@@ -12,7 +12,7 @@ ui.tile_preview_hint,Mat keçe masa üzerinde fildişi taş okunabilirliği,Ivor
 ui.indicator_demo_label,Gösterge -> Okey Çözümleme,Indicator -> Okey Resolution
 ui.preview_deal_button,Örnek Dağıtım Yenile,Refresh Sample Deal
 ui.switch_variant_button,Varyant Değiştir,Switch Variant
-ui.touch_budget_note,Mobil Dokunma Hedefi >=48dp • Güvenli Alan Aktif,Mobile Touch Target >=48dp • Safe Area Active
+ui.touch_budget_note,Mobil Dokunma Hedefi >=48dp • Güvenli Alan Aktif • Tamamen Çevrimdışı,Mobile Touch Target >=48dp • Safe Area Active • 100% Offline
 ui.bridge_title,libreokey/core GDExtension Köprüsü,libreokey/core GDExtension Bridge
 ui.bridge_connected,Bağlı (Yerel Rust Kütüphanesi),Connected (Native Rust Library)
 ui.bridge_unavailable,Yerel Köprü Yüklü Değil (Host Derlemesi Gerekli),Native Bridge Not Loaded (Host Build Required)
@@ -34,8 +34,21 @@ variant.classic.name,Klasik (Düz) Okey,Classic (Straight) Okey
 variant.classic.description,14/15 taşla oynanan geleneksel 106 taşlı Türk Okeyi,Traditional 106-tile Turkish Okey played with 14/15-tile hands
 variant.okey101.name,101 Okey,101 Okey
 variant.okey101.description,21/22 taş ve 101 puan el açma barajlı stratejik Okey,Strategic Okey with 21/22-tile hands and 101-point opening threshold
+ai.difficulty.easy,Kolay,Easy
+ai.difficulty.medium,Orta,Medium
+ai.difficulty.hard,Zor,Hard
 lobby.launch_title,Mobil Oyun Masası,Mobile Game Table
-lobby.launch_hint,Yanlış Dokunma Koruması & 101 Hamle Koruyucusu,Mis-Tap Protection & 101 Move Guard
+lobby.launch_hint,Hesapsız • İpucu Al & 101 Hamle Koruyucusu,No Account Needed • Get Hint & 101 Move Guard
+lobby.single_player_title,Tek Oyunculu (Çevrimdışı Yapay Zeka),Single Player (Offline AI)
+lobby.single_player_badge,Tek Oyunculu,Single Player
+lobby.start_single_player,Tek Oyunculu Başlat,Start Single Player
+lobby.hotseat_title,Hotseat (Elden Ele),Hotseat (Pass & Play)
+lobby.hotseat_badge,Hotseat,Hotseat
+lobby.hotseat_desc,"Tek cihazda 1–4 insan oyuncu, gizlilik perdesi, isteğe bağlı PIN ve AI botlar","1–4 human players on one phone with privacy curtain, optional PINs, and AI bots"
+lobby.hotseat_open,Hotseat Kur,Set Up Hotseat
+lobby.tutorial_title,Dokunmatik Öğretici,Touch Tutorial
+lobby.tutorial_desc,"Temel (3) ve İleri Seviye (4) etkileşimli dersler, dokunmatik spotlight rehberi","Basic (3) and Advanced (4) interactive lessons with touch spotlight guidance"
+lobby.tutorial_open,Öğreticiyi Aç,Open Tutorials
 lobby.variant_classic,Klasik,Classic
 lobby.variant_101_non_folding,101 Katlamasız,101 Non-Folding
 lobby.variant_101_folding,101 Katlamalı,101 Folding
@@ -50,6 +63,29 @@ seat.north,Kuzey,North
 seat.west,Batı,West
 team.team_a,Takım A,Team A
 team.team_b,Takım B,Team B
+hotseat.setup.title,Hotseat (Elden Ele) Kurulumu,Hotseat (Pass & Play) Setup
+hotseat.setup.subtitle,"1–4 insan oyuncu, isteğe bağlı 4–6 haneli PIN ve kalan koltuklara yapay zeka","1–4 human players, optional 4–6 digit PINs, and AI bots filling remaining seats"
+hotseat.setup.rules_title,Varyant ve Varsayılan Yapay Zeka Zorluğu,Variant & Default AI Difficulty
+hotseat.setup.seats_title,Koltuklar (İnsan / Yapay Zeka & İsteğe Bağlı PIN),Seats (Human / AI & Optional PIN)
+hotseat.setup.start_button,Hotseat Oyununu Başlat,Start Hotseat Match
+hotseat.setup.invalid_pin,%s için PIN 4–6 haneli rakamlardan oluşmalıdır (veya boş bırakın),PIN for %s must be 4–6 numeric digits (or leave blank)
+hotseat.setup.need_human,Hotseat için en az 1 insan oyuncu seçilmelidir,Select at least 1 human player for Hotseat
+hotseat.setup.ready_summary,Hazır: %d İnsan • %d Yapay Zeka • %d PIN korumalı koltuk,Ready: %d Human • %d AI • %d PIN-protected seat(s)
+hotseat.seat.human,İnsan,Human
+hotseat.seat.ai,AI Bot,AI Bot
+hotseat.seat.name_placeholder,Oyuncu adı,Player name
+hotseat.seat.pin_placeholder,İsteğe bağlı PIN (4–6 rakam),Optional PIN (4–6 digits)
+hotseat.seat.clear_pin,Temizle,Clear
+hotseat.curtain.pass_device,CİHAZI DEVRET — GİZLİLİK PERDESİ,PASS DEVICE — PRIVACY CURTAIN
+hotseat.curtain.player_turn,Sıra: %s (%s),Turn: %s (%s)
+hotseat.curtain.privacy_note,Diğer oyuncuların taşları gizlendi. Sadece sıradaki oyuncu ekranı açsın.,Other players' racks are hidden. Only the next player should unlock the screen.
+hotseat.curtain.pin_prompt,Elinizi görmek için 4–6 haneli PIN kodunuzu girin,Enter your 4–6 digit PIN to view your hand
+hotseat.curtain.confirm_pin,PIN Onayla ve Elimi Göster,Confirm PIN & Show Hand
+hotseat.curtain.ready_show,Hazırım — Elimi Göster,Ready — Show Hand
+hotseat.curtain.clear,Sil,Clear
+hotseat.curtain.wrong_pin,Hatalı PIN! Tekrar deneyin.,Incorrect PIN! Please try again.
+hotseat.curtain.pin_too_short,PIN en az 4 haneli olmalıdır.,PIN must be at least 4 digits.
+hotseat.curtain.unlocked,%s eli açıldı • Sıra sizde,%s unlocked • Your turn
 table.back_lobby,Lobi,Lobby
 table.settings_button,Ayarlar,Settings
 table.new_round,Yeni El,New Round
@@ -73,6 +109,8 @@ table.melds_header,Açılmış Eller,Table Melds
 table.pairs_header,Çiftler,Pairs
 table.melds_empty,Henüz masaya el açılmadı,No melds opened on the table yet
 table.pair_badge,Çift,Pair
+table.hint_button,İpucu Al,Get Hint
+table.hint.confidence,Güven,Confidence
 table.sort_runs,Seri Diz,Sort Runs
 table.sort_sets,Per Diz,Sort Sets
 table.declare_indicator,Gösterge,Indicator
@@ -96,6 +134,15 @@ table.banner.no_layoff_target,Seçili taş masadaki açık ellere işlenemiyor,S
 table.banner.discarded,Taş atıldı • Sıra sonraki oyuncuda,Tile discarded • Turn passed to next seat
 table.banner.drag_too_short,Sürükleme mesafesi çok kısa — yanlış dokunma koruması taşı iptal etti,Drag distance too short — mis-tap guard cancelled discard
 table.banner.invalid_response,Köprüden geçersiz yanıt alındı,Invalid response from core bridge
+table.banner.ai_thinking,%s düşünüyor...,%s is thinking...
+table.banner.ai_drew_stock,%s desteden taş çekti,%s drew from the stock
+table.banner.ai_drew_discard,%s yandan taş çekti,%s drew from the discard pile
+table.banner.ai_discarded,%s taş attı,%s discarded a tile
+table.banner.ai_declared_indicator,%s gösterge ilan etti!,%s declared the indicator!
+table.banner.ai_finished_round,%s eli bitirdi!,%s finished the round!
+table.banner.ai_opened_series,%s masaya seri/per açtı,%s opened series/sets onto the table
+table.banner.ai_opened_pairs,%s masaya çift açtı,%s opened pairs onto the table
+table.banner.ai_laid_off,%s masadaki ele taş işledi,%s laid off a tile onto a table meld
 table.round_end.title,El Tamamlandı,Round Finished
 table.round_end.winner,Kazanan,Winner
 table.round_end.draw,Deste tükendi — El berabere bitti,Stock exhausted — Round ended in a draw
@@ -120,3 +167,29 @@ settings.guard_block,Engelle,Block
 settings.guard_off,Kapalı,Off
 settings.haptics,Titreşim (Haptic),Haptic Feedback
 settings.close,Kapat,Close
+tutorial.tier.basic,Temel,Basic
+tutorial.tier.advanced,İleri Seviye,Advanced
+tutorial.tier.basic_heading,Temel Öğreticiler,Basic Tutorials
+tutorial.tier.advanced_heading,İleri Seviye Öğreticiler,Advanced Tutorials
+tutorial.menu.title,Dokunmatik Öğretici,Touch Tutorial
+tutorial.menu.subtitle,Temel (3) ve İleri Seviye (4) derslerle adım adım öğrenin,Learn step by step with Basic (3) and Advanced (4) interactive lessons
+tutorial.menu.progress_badge,%d / %d Tamamlandı,%d / %d Completed
+tutorial.menu.completed_badge,Tamamlandı,Completed
+tutorial.menu.new_badge,Yeni,New
+tutorial.menu.steps_count,%d adım,%d steps
+tutorial.menu.start,Başla,Start
+tutorial.menu.replay,Tekrar Oyna,Replay
+tutorial.player.back_menu,Dersler,Lessons
+tutorial.player.hint_button,İpucu Al,Hint
+tutorial.player.reset_button,Sıfırla,Reset
+tutorial.player.step_counter,Adım %d / %d,Step %d / %d
+tutorial.player.tap_here_now,Şimdi buna dokun,Tap here now
+tutorial.player.step_correct,Harika! Doğru hamle — sonraki adıma geçildi.,Great! Correct move — advancing to next step.
+tutorial.player.partner_badge,Ortak (2v2),Partner (2v2)
+tutorial.player.discards_short,Atılan,Discards
+tutorial.player.select_tile_for_meld,Önce ıstakadan işlenecek taşa dokunup seçin,Select a tile from your rack first before tapping a table meld
+tutorial.player.ai_tip_label,AI Önerisi,AI Tip
+tutorial.player.completed_title,Ders Tamamlandı!,Lesson Completed!
+tutorial.player.completed_banner,Tebrikler! Bu öğreticideki tüm adımları tamamladınız.,Congratulations! You completed all steps in this tutorial.
+tutorial.player.stats_summary,%d adım • %d hata • %d ipucu,%d steps • %d mistake(s) • %d hint(s)
+tutorial.player.next_lesson,Sonraki Ders,Next Lesson

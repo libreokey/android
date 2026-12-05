@@ -1,7 +1,8 @@
 class_name TileWidget
 extends MarginContainer
 ## Touch-friendly Okey tile or empty rack slot widget with >=48dp ergonomics,
-## selection elevation, colorblind markers, 101 risk badges, and mis-tap-safe drag support.
+## selection elevation, colorblind markers, 101 risk badges, hint/spotlight highlight,
+## and mis-tap-safe drag support.
 ##
 ## IMPORTANT: Single tap ONLY selects/elevates a tile (or moves to an empty slot).
 ## It NEVER discards a tile directly under any control mode.
@@ -24,6 +25,7 @@ var is_selected: bool = false
 var is_multi_selected: bool = false
 var is_risky: bool = false
 var is_legal_finish: bool = false
+var is_hinted: bool = false
 var interactive: bool = true
 var allow_drag: bool = true
 
@@ -56,6 +58,7 @@ func configure_slot(
 	multi_selected: bool = false,
 	risky: bool = false,
 	legal_finish: bool = false,
+	hinted: bool = false,
 ) -> void:
 	row = slot_row
 	col = slot_col
@@ -64,6 +67,7 @@ func configure_slot(
 	is_multi_selected = multi_selected
 	is_risky = risky
 	is_legal_finish = legal_finish
+	is_hinted = hinted
 	_refresh_visuals()
 
 
@@ -119,7 +123,7 @@ func _refresh_visuals() -> void:
 	if _card == null:
 		return
 
-	var elevated := has_tile() and (is_selected or is_multi_selected)
+	var elevated := has_tile() and (is_selected or is_multi_selected or is_hinted)
 	add_theme_constant_override("margin_left", 1)
 	add_theme_constant_override("margin_right", 1)
 	add_theme_constant_override("margin_top", 0 if elevated else LIFT_PX)
@@ -144,7 +148,10 @@ func _refresh_visuals() -> void:
 
 	var border_color := ThemeManager.TILE_BORDER
 	var border_width := 2
-	if is_multi_selected:
+	if is_hinted:
+		border_color = ThemeManager.ACCENT_WARN
+		border_width = 4
+	elif is_multi_selected:
 		border_color = ThemeManager.TILE_MULTI_BORDER
 		border_width = 3
 	elif is_selected:
@@ -157,12 +164,19 @@ func _refresh_visuals() -> void:
 		border_color = ThemeManager.ACCENT_WARN
 		border_width = 3
 
+	var bg_color := Color("#FFF7DC") if is_hinted else ThemeManager.TILE_IVORY
 	_card.add_theme_stylebox_override(
 		"panel",
-		ThemeManager.make_tile_stylebox(border_color, border_width),
+		ThemeManager.make_tile_stylebox(border_color, border_width, bg_color),
 	)
 
-	if is_multi_selected:
+	if is_hinted and is_multi_selected:
+		_top_badge_label.text = "✓★"
+		_top_badge_label.add_theme_color_override("font_color", ThemeManager.TILE_MULTI_BORDER)
+	elif is_hinted:
+		_top_badge_label.text = "▼"
+		_top_badge_label.add_theme_color_override("font_color", ThemeManager.ACCENT_WARN)
+	elif is_multi_selected:
 		_top_badge_label.text = "✓"
 		_top_badge_label.add_theme_color_override("font_color", ThemeManager.TILE_MULTI_BORDER)
 	elif is_risky:

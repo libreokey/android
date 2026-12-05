@@ -5,6 +5,7 @@ extends PanelContainer
 ## - Single-tap selection & elevation (NEVER discards on single tap!)
 ## - Drag-and-drop rack rearrangement AND tap-tile-then-tap-empty-slot rearrangement
 ## - Visual 101 move-guard risk badges (`! +101`) for `işler taş` and non-winning Okeys
+## - Hint / tutorial spotlight tile highlights & global rect lookup for SpotlightOverlay
 ## - Multi-select mode for 101 series/pairs opening
 
 signal tile_selection_changed(tile_id: int, tile_data: Dictionary)
@@ -22,6 +23,9 @@ var _cols: int = 14
 var _slots_data: Array = []
 var _risky_ids: Dictionary = {}
 var _legal_finish_ids: Dictionary = {}
+var _hint_tile_ids: Dictionary = {}
+var _interactive: bool = true
+var _allow_drag: bool = true
 
 var _selected_tile_id: int = -1
 var _selected_slot: Vector2i = Vector2i(-1, -1)
@@ -67,6 +71,49 @@ func _apply_rack_style() -> void:
 	box.content_margin_top = 8.0
 	box.content_margin_bottom = 8.0
 	add_theme_stylebox_override("panel", box)
+
+
+func set_interactive(enabled: bool) -> void:
+	_interactive = enabled
+	for widget: TileWidget in _slot_widgets:
+		widget.interactive = enabled
+
+
+func set_allow_drag(enabled: bool) -> void:
+	_allow_drag = enabled
+	for widget: TileWidget in _slot_widgets:
+		widget.allow_drag = enabled
+
+
+func set_hint_tile_ids(tile_ids: Array[int]) -> void:
+	_hint_tile_ids.clear()
+	for tid: int in tile_ids:
+		if tid >= 0:
+			_hint_tile_ids[tid] = true
+	_refresh_slot_widgets()
+
+
+func clear_hint_highlights() -> void:
+	if _hint_tile_ids.is_empty():
+		return
+	_hint_tile_ids.clear()
+	_refresh_slot_widgets()
+
+
+func get_tile_global_rect(tile_id: int) -> Rect2:
+	for widget: TileWidget in _slot_widgets:
+		if widget.get_tile_id() == tile_id:
+			return widget.get_global_rect()
+	return Rect2()
+
+
+func get_tiles_global_rects(tile_ids: Array[int]) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for tid: int in tile_ids:
+		var r := get_tile_global_rect(tid)
+		if r.size.x > 0.0 and r.size.y > 0.0:
+			rects.append(r)
+	return rects
 
 
 func set_multi_select_mode(enabled: bool) -> void:
@@ -177,6 +224,8 @@ func _rebuild_grid() -> void:
 
 		for c in range(_cols):
 			var widget := TileWidget.new()
+			widget.interactive = _interactive
+			widget.allow_drag = _allow_drag
 			widget.tile_tapped.connect(_on_tile_tapped)
 			widget.empty_slot_tapped.connect(_on_empty_slot_tapped)
 			widget.slot_drop_requested.connect(_on_slot_drop_requested)
@@ -198,7 +247,17 @@ func _refresh_slot_widgets() -> void:
 		var multi_selected := _multi_select_mode and tid >= 0 and _multi_selected_ids.has(tid)
 		var risky := tid >= 0 and _risky_ids.has(tid)
 		var legal_finish := tid >= 0 and _legal_finish_ids.has(tid)
-		_slot_widgets[idx].configure_slot(r, c, data, selected, multi_selected, risky, legal_finish)
+		var hinted := tid >= 0 and _hint_tile_ids.has(tid)
+		_slot_widgets[idx].configure_slot(
+			r,
+			c,
+			data,
+			selected,
+			multi_selected,
+			risky,
+			legal_finish,
+			hinted,
+		)
 
 
 func _find_tile_slot(tile_id: int) -> Vector2i:
