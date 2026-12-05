@@ -28,8 +28,95 @@ tile.color.yellow,Sarı,Yellow
 tile.color.blue,Mavi,Blue
 tile.color.black,Siyah,Black
 tile.false_okey,Sahte Okey,False Okey
+tile.false_okey_short,SAHTE,FALSE
 tile.okey_badge,OKEY,OKEY
 variant.classic.name,Klasik (Düz) Okey,Classic (Straight) Okey
 variant.classic.description,14/15 taşla oynanan geleneksel 106 taşlı Türk Okeyi,Traditional 106-tile Turkish Okey played with 14/15-tile hands
 variant.okey101.name,101 Okey,101 Okey
 variant.okey101.description,21/22 taş ve 101 puan el açma barajlı stratejik Okey,Strategic Okey with 21/22-tile hands and 101-point opening threshold
+lobby.launch_title,Mobil Oyun Masası,Mobile Game Table
+lobby.launch_hint,Yanlış Dokunma Koruması & 101 Hamle Koruyucusu,Mis-Tap Protection & 101 Move Guard
+lobby.variant_classic,Klasik,Classic
+lobby.variant_101_non_folding,101 Katlamasız,101 Non-Folding
+lobby.variant_101_folding,101 Katlamalı,101 Folding
+lobby.start_table,Masayı Başlat,Start Table
+mode.solo,Tekli 4p,Solo 4p
+mode.partnership,2v2 Ortili,2v2 Partnership
+mode.non_folding,Katlamasız,Non-Folding
+mode.folding,Katlamalı,Folding
+seat.south,Güney,South
+seat.east,Doğu,East
+seat.north,Kuzey,North
+seat.west,Batı,West
+team.team_a,Takım A,Team A
+team.team_b,Takım B,Team B
+table.back_lobby,Lobi,Lobby
+table.settings_button,Ayarlar,Settings
+table.new_round,Yeni El,New Round
+table.turn_label,Tur,Turn
+table.phase.must_draw,Taş Çek,Draw Tile
+table.phase.must_discard,Taş At / Aç,Discard / Open
+table.phase.finished,Bitti,Finished
+table.open_threshold,Açma Barajı,Open Threshold
+table.guard_short,Koruyucu,Guard
+table.seat_opened,Açtı,Opened
+table.seat_unopened,Açmadı,Unopened
+table.indicator_short,Gösterge,Indicator
+table.draw_stock,Desteden Çek,Draw Stock
+table.draw_discard,Yandan Çek,Draw Discard
+table.drop_zone.title_drag,Taş Atma Alanı (Sürükle-Bırak),Discard Drop Zone (Drag & Drop)
+table.drop_zone.hint_drag,Taşı ıstakadan bu alana sürükleyip bırakın (tek dokunuşla atılmaz),Drag a tile from the rack into this zone (single tap never discards)
+table.drop_zone.wait_draw,Önce desteden veya yandan taş çekin,Draw from stock or discard pile first
+table.drop_zone.title_select,Yanlış Dokunma Koruması Aktif (Seç + Onayla),Mis-Tap Protection Active (Select + Confirm)
+table.drop_zone.hint_select,"Istakadan bir taşa dokunup seçin, ardından 'Taşı At' düğmesine basın","Tap a tile on the rack to select it, then tap 'Discard Tile'"
+table.melds_header,Açılmış Eller,Table Melds
+table.pairs_header,Çiftler,Pairs
+table.melds_empty,Henüz masaya el açılmadı,No melds opened on the table yet
+table.pair_badge,Çift,Pair
+table.sort_runs,Seri Diz,Sort Runs
+table.sort_sets,Per Diz,Sort Sets
+table.declare_indicator,Gösterge,Indicator
+table.finish_round,Bitir,Finish Round
+table.meld_select,El Seçimi,Select Melds
+table.stage_group,Grup Ekle,Add Group
+table.open_series,Seri Aç,Open Series
+table.open_pairs,Çift Aç,Open Pairs
+table.lay_off,İşle,Lay Off
+table.confirm_discard,Taşı At,Discard Tile
+table.banner.ready,Oyun masası hazır • Tek dokunuşla taş atılmaz,Game table ready • Single tap never discards
+table.banner.drew_stock,Desteden taş çekildi,Drew a tile from the stock
+table.banner.drew_discard,Yandan atılan taş alındı,Drew the top discard tile
+table.banner.indicator_declared,Gösterge ilan edildi! Rakiplerden -1 puan düşülecek,Indicator declared! Opponents penalized -1 point
+table.banner.round_won,Tebrikler! Eli kazandınız,Congratulations! You won the round
+table.banner.group_staged,%d grup eklendi • Açmak için Seri Aç / Çift Aç seçin,%d group(s) staged • Tap Open Series / Open Pairs to open
+table.banner.series_opened,Seri/per başarıyla masaya açıldı,Series/set opened onto the table
+table.banner.pairs_opened,Çiftler başarıyla masaya açıldı,Pairs opened onto the table
+table.banner.laid_off,Taş M%d eline işlendi,Tile laid off onto meld M%d
+table.banner.no_layoff_target,Seçili taş masadaki açık ellere işlenemiyor,Selected tile cannot be laid off onto any open meld
+table.banner.discarded,Taş atıldı • Sıra sonraki oyuncuda,Tile discarded • Turn passed to next seat
+table.banner.drag_too_short,Sürükleme mesafesi çok kısa — yanlış dokunma koruması taşı iptal etti,Drag distance too short — mis-tap guard cancelled discard
+table.banner.invalid_response,Köprüden geçersiz yanıt alındı,Invalid response from core bridge
+table.round_end.title,El Tamamlandı,Round Finished
+table.round_end.winner,Kazanan,Winner
+table.round_end.draw,Deste tükendi — El berabere bitti,Stock exhausted — Round ended in a draw
+table.round_end.generic,El sonuçlandı,Round completed
+guard.warn.title,101 Hamle Koruyucusu (+101 Ceza Riski),101 Move Guard (+101 Penalty Risk)
+guard.warn.body_playable,"Bu taş işler taş! Atarsanız +%d ceza puanı alırsınız. Masada işlenebileceği el(ler): %s","This tile is playable (işler taş)! Discarding it incurs +%d penalty points. Valid table meld(s): %s"
+guard.warn.body_okey,"Bu taş elin gerçek Okey taşı! Bitmeden atarsanız +%d ceza puanı alırsınız.","This tile is a real Okey wildcard! Discarding it without winning incurs +%d penalty points."
+guard.warn.body_generic,"Bu hamle +%d ceza puanına yol açabilir. Devam etmek istiyor musunuz?","This discard may incur +%d penalty points. Are you sure you want to continue?"
+guard.warn.cancel,Vazgeç (Güvenli),Cancel (Safe)
+guard.warn.lay_off,Masaya İşle,Lay Off Instead
+guard.warn.force_discard,Yine de At (+101),Discard Anyway (+101)
+guard.block.playable_melds,101 Koruyucu Engelledi: İşler taş (+101 ceza)! Vurgulanan ele işleyebilirsiniz: %s,101 Guard Blocked: Playable tile (+101 penalty)! Lay it off onto highlighted meld(s): %s
+guard.block.real_okey,101 Koruyucu Engelledi: Bitmeden gerçek Okey atılamaz (+101 ceza)!,101 Guard Blocked: Cannot discard a real Okey without winning (+101 penalty)!
+guard.block.generic,101 Koruyucu bu riskli taş atışını engelledi (+101 ceza),101 Guard blocked this risky discard (+101 penalty)
+settings.title,Mobil Masa ve Koruma Ayarları,Mobile Table & Guard Settings
+settings.discard_mode,Taş Atma Akışı (Yanlış Dokunma Koruması),Discard Flow (Mis-Tap Protection)
+settings.discard_select_confirm,Seç + Onayla,Select + Confirm
+settings.discard_drag_drop,Sürükle-Bırak,Drag & Drop
+settings.guard_mode,101 İşler Taş Koruyucusu,101 Move Guard (İşler Taş)
+settings.guard_warn,Uyar (Varsayılan),Warn (Default)
+settings.guard_block,Engelle,Block
+settings.guard_off,Kapalı,Off
+settings.haptics,Titreşim (Haptic),Haptic Feedback
+settings.close,Kapat,Close

@@ -1,6 +1,10 @@
 extends Control
-## Main mobile shell scene demonstrating safe-area insets, >=48dp touch controls,
-## TR+EN runtime localization, eye-friendly / colorblind tile palettes, and LibreOkeyBridge diagnostics.
+## Main mobile shell scene providing variant/play-mode selection into the mis-tap-protected
+## 2D game table, safe-area insets, >=48dp touch controls, TR+EN localization, eye-friendly /
+## colorblind tile palettes, and LibreOkeyBridge diagnostics.
+
+const GAME_TABLE_SCENE_PATH := "res://scenes/game_table.tscn"
+const LAUNCH_META_KEY := &"libreokey_launch_config"
 
 const PREVIEW_TILES := [
 	{"kind": "numbered", "color": "red", "number": 7},
@@ -19,6 +23,15 @@ const VARIANT_CYCLE := ["classic", "okey101"]
 @onready var lang_en_button: Button = $SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/ControlsRow/LangEnButton
 @onready var colorblind_toggle: CheckButton = $SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/ControlsRow/ColorblindToggle
 
+@onready var launch_title_label: Label = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchHeaderRow/LaunchTitleLabel
+@onready var launch_guard_hint_label: Label = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchHeaderRow/LaunchGuardHintLabel
+@onready var variant_classic_button: Button = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow/VariantClassicButton
+@onready var variant_101_non_fold_button: Button = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow/Variant101NonFoldButton
+@onready var variant_101_fold_button: Button = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow/Variant101FoldButton
+@onready var mode_solo_button: Button = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow/ModeSoloButton
+@onready var mode_partnership_button: Button = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow/ModePartnershipButton
+@onready var start_table_button: Button = $SafeAreaContainer/RootVBox/LaunchPanel/LaunchVBox/LaunchSelectorsRow/StartTableButton
+
 @onready var tile_preview_title_label: Label = $SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/TableHeaderRow/TilePreviewTitleLabel
 @onready var palette_mode_label: Label = $SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/TableHeaderRow/PaletteModeLabel
 @onready var tile_preview_hint_label: Label = $SafeAreaContainer/RootVBox/ContentRow/TablePanel/TableVBox/TilePreviewHintLabel
@@ -36,6 +49,10 @@ var _bridge: Object = null
 var _variant_index: int = 0
 var _deal_seed: int = 42
 
+var _selected_variant_id: String = "classic"
+var _selected_folding_mode: String = "non_folding"
+var _selected_play_mode: String = "solo"
+
 
 func _ready() -> void:
 	_init_bridge()
@@ -48,10 +65,18 @@ func _ready() -> void:
 	switch_variant_button.pressed.connect(_on_switch_variant_pressed)
 	refresh_deal_button.pressed.connect(_on_refresh_deal_pressed)
 
+	variant_classic_button.pressed.connect(func() -> void: _select_table_variant("classic", "non_folding"))
+	variant_101_non_fold_button.pressed.connect(func() -> void: _select_table_variant("okey101", "non_folding"))
+	variant_101_fold_button.pressed.connect(func() -> void: _select_table_variant("okey101", "folding"))
+	mode_solo_button.pressed.connect(func() -> void: _select_play_mode("solo"))
+	mode_partnership_button.pressed.connect(func() -> void: _select_play_mode("partnership"))
+	start_table_button.pressed.connect(_on_start_table_pressed)
+
 	I18nManager.locale_changed.connect(_on_locale_changed)
 	ThemeManager.theme_changed.connect(_on_theme_changed)
 
 	colorblind_toggle.set_pressed_no_signal(ThemeManager.is_colorblind_mode())
+	_sync_launch_selector_buttons()
 	_refresh_all()
 
 
@@ -70,9 +95,63 @@ func _apply_safe_area() -> void:
 
 
 func _apply_touch_target_minimums() -> void:
-	var min_px := float(ThemeManager.min_touch_target_px())
-	for button: Control in [lang_tr_button, lang_en_button, colorblind_toggle, switch_variant_button, refresh_deal_button]:
-		button.custom_minimum_size.y = maxf(button.custom_minimum_size.y, min_px)
+	var controls: Array[Control] = [
+		lang_tr_button,
+		lang_en_button,
+		colorblind_toggle,
+		variant_classic_button,
+		variant_101_non_fold_button,
+		variant_101_fold_button,
+		mode_solo_button,
+		mode_partnership_button,
+		start_table_button,
+		switch_variant_button,
+		refresh_deal_button,
+	]
+	for control: Control in controls:
+		ThemeManager.apply_min_touch_size(control)
+
+
+func _select_table_variant(variant_id: String, folding_mode: String) -> void:
+	Haptics.pulse_select()
+	_selected_variant_id = variant_id
+	_selected_folding_mode = folding_mode
+	_variant_index = 0 if variant_id == "classic" else 1
+	_sync_launch_selector_buttons()
+	_refresh_bridge_readout()
+
+
+func _select_play_mode(play_mode: String) -> void:
+	Haptics.pulse_select()
+	_selected_play_mode = play_mode
+	_sync_launch_selector_buttons()
+
+
+func _sync_launch_selector_buttons() -> void:
+	variant_classic_button.set_pressed_no_signal(_selected_variant_id == "classic")
+	variant_101_non_fold_button.set_pressed_no_signal(
+		_selected_variant_id == "okey101" and _selected_folding_mode == "non_folding"
+	)
+	variant_101_fold_button.set_pressed_no_signal(
+		_selected_variant_id == "okey101" and _selected_folding_mode == "folding"
+	)
+	mode_solo_button.set_pressed_no_signal(_selected_play_mode == "solo")
+	mode_partnership_button.set_pressed_no_signal(_selected_play_mode == "partnership")
+
+
+func _on_start_table_pressed() -> void:
+	Haptics.pulse_select()
+	if get_tree() != null:
+		get_tree().set_meta(
+			LAUNCH_META_KEY,
+			{
+				"variant_id": _selected_variant_id,
+				"play_mode": _selected_play_mode,
+				"folding_mode": _selected_folding_mode,
+				"seed": _deal_seed,
+			},
+		)
+		get_tree().change_scene_to_file(GAME_TABLE_SCENE_PATH)
 
 
 func _on_locale_changed(_locale: String) -> void:
@@ -85,11 +164,15 @@ func _on_theme_changed(enabled: bool) -> void:
 
 
 func _on_switch_variant_pressed() -> void:
+	Haptics.pulse_select()
 	_variant_index = (_variant_index + 1) % VARIANT_CYCLE.size()
+	_selected_variant_id = VARIANT_CYCLE[_variant_index]
+	_sync_launch_selector_buttons()
 	_refresh_bridge_readout()
 
 
 func _on_refresh_deal_pressed() -> void:
+	Haptics.pulse_select()
 	_deal_seed += 1
 	_refresh_bridge_readout()
 
@@ -109,6 +192,15 @@ func _refresh_translations() -> void:
 	lang_en_button.set_pressed_no_signal(I18nManager.get_locale() == "en")
 
 	colorblind_toggle.text = tr("ui.colorblind_mode")
+	launch_title_label.text = tr("lobby.launch_title")
+	launch_guard_hint_label.text = tr("lobby.launch_hint")
+	variant_classic_button.text = tr("lobby.variant_classic")
+	variant_101_non_fold_button.text = tr("lobby.variant_101_non_folding")
+	variant_101_fold_button.text = tr("lobby.variant_101_folding")
+	mode_solo_button.text = tr("mode.solo")
+	mode_partnership_button.text = tr("mode.partnership")
+	start_table_button.text = tr("lobby.start_table")
+
 	tile_preview_title_label.text = tr("ui.tile_preview_title")
 	tile_preview_hint_label.text = tr("ui.tile_preview_hint")
 	switch_variant_button.text = tr("ui.switch_variant_button")
@@ -129,7 +221,7 @@ func _refresh_palette_and_tiles() -> void:
 
 func _build_tile_card(spec: Dictionary) -> PanelContainer:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(96, 132)
+	card.custom_minimum_size = Vector2(92, 124)
 	card.add_theme_stylebox_override("panel", ThemeManager.make_tile_stylebox())
 
 	var vbox := VBoxContainer.new()
@@ -151,7 +243,7 @@ func _build_tile_card(spec: Dictionary) -> PanelContainer:
 
 	var value_label := Label.new()
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	value_label.add_theme_font_size_override("font_size", 32 if kind == "numbered" else 16)
+	value_label.add_theme_font_size_override("font_size", 30 if kind == "numbered" else 15)
 	value_label.add_theme_color_override("font_color", ink_color)
 	value_label.text = str(spec.get("number", 0)) if kind == "numbered" else tr("tile.okey_badge")
 	vbox.add_child(value_label)
