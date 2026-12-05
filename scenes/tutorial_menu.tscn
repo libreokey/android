@@ -1,0 +1,128 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/tutorial_menu.gd" id="1_tutorial_menu"]
+
+[node name="TutorialMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_tutorial_menu")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.117647, 0.141176, 0.168627, 1)
+
+[node name="SafeAreaContainer" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="RootVBox" type="VBoxContainer" parent="SafeAreaContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
+layout_mode = 2
+
+[node name="HeaderRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/HeaderPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BackButton" type="Button" parent="SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 48)
+layout_mode = 2
+text = "Lobi"
+
+[node name="HeaderTitlesVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="HeaderTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/HeaderTitlesVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Dokunmatik Öğretici"
+
+[node name="HeaderSubtitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow/HeaderTitlesVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = "Temel (3) ve İleri Seviye (4) derslerle adım adım öğrenin"
+
+[node name="ProgressBadgeLabel" type="Label" parent="SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.27451, 0.639216, 0.478431, 1)
+theme_override_font_sizes/font_size = 14
+text = "0 / 7"
+
+[node name="LangTrButton" type="Button" parent="SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 48)
+layout_mode = 2
+toggle_mode = true
+text = "TR"
+
+[node name="LangEnButton" type="Button" parent="SafeAreaContainer/RootVBox/HeaderPanel/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 48)
+layout_mode = 2
+toggle_mode = true
+text = "EN"
+
+[node name="ContentScroll" type="ScrollContainer" parent="SafeAreaContainer/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ContentVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/ContentScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="BasicSectionLabel" type="Label" parent="SafeAreaContainer/RootVBox/ContentScroll/ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.27451, 0.639216, 0.478431, 1)
+theme_override_font_sizes/font_size = 17
+text = "Temel Öğreticiler (3)"
+
+[node name="BasicListVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/ContentScroll/ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SectionDivider" type="HSeparator" parent="SafeAreaContainer/RootVBox/ContentScroll/ContentVBox"]
+layout_mode = 2
+
+[node name="AdvancedSectionLabel" type="Label" parent="SafeAreaContainer/RootVBox/ContentScroll/ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788235, 0.588235, 0.227451, 1)
+theme_override_font_sizes/font_size = 17
+text = "İleri Seviye Öğreticiler (4)"
+
+[node name="AdvancedListVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/ContentScroll/ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10

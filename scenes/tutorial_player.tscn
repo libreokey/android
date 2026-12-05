@@ -1,0 +1,409 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/tutorial_player.gd" id="1_tutorial_player"]
+[ext_resource type="Script" path="res://scripts/rack_view.gd" id="2_rack_view"]
+[ext_resource type="Script" path="res://scripts/spotlight_overlay.gd" id="3_spotlight_overlay"]
+
+[node name="TutorialPlayer" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_tutorial_player")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.117647, 0.141176, 0.168627, 1)
+
+[node name="SafeAreaContainer" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="RootVBox" type="VBoxContainer" parent="SafeAreaContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TopHudPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
+layout_mode = 2
+
+[node name="TopHudRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/TopHudPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BackButton" type="Button" parent="SafeAreaContainer/RootVBox/TopHudPanel/TopHudRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(108, 48)
+layout_mode = 2
+text = "Dersler"
+
+[node name="HudTitlesVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/TopHudPanel/TopHudRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="TutorialTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/TopHudPanel/TopHudRow/HudTitlesVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Öğretici"
+
+[node name="StepCounterLabel" type="Label" parent="SafeAreaContainer/RootVBox/TopHudPanel/TopHudRow/HudTitlesVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = "Adım 1 / 4"
+
+[node name="HintButton" type="Button" parent="SafeAreaContainer/RootVBox/TopHudPanel/TopHudRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 48)
+layout_mode = 2
+text = "İpucu Al"
+
+[node name="ResetButton" type="Button" parent="SafeAreaContainer/RootVBox/TopHudPanel/TopHudRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 48)
+layout_mode = 2
+text = "Sıfırla"
+
+[node name="InstructionPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="InstructionVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/InstructionPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="InstructionHeaderRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/InstructionPanel/InstructionVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StepTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/InstructionPanel/InstructionVBox/InstructionHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.85, 0.56, 1)
+theme_override_font_sizes/font_size = 15
+text = "Adım"
+autowrap_mode = 3
+
+[node name="CtaBadgeLabel" type="Label" parent="SafeAreaContainer/RootVBox/InstructionPanel/InstructionVBox/InstructionHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.27451, 0.639216, 0.478431, 1)
+theme_override_font_sizes/font_size = 13
+text = "Şimdi buna dokun"
+
+[node name="InstructionBodyLabel" type="Label" parent="SafeAreaContainer/RootVBox/InstructionPanel/InstructionVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = ""
+autowrap_mode = 3
+
+[node name="FeedbackLabel" type="Label" parent="SafeAreaContainer/RootVBox/InstructionPanel/InstructionVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788235, 0.588235, 0.227451, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+autowrap_mode = 3
+
+[node name="SeatsStripRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SeatSouthCard" type="PanelContainer" parent="SafeAreaContainer/RootVBox/SeatsStripRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SeatSouthLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatSouthCard"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Güney"
+autowrap_mode = 3
+
+[node name="SeatEastCard" type="PanelContainer" parent="SafeAreaContainer/RootVBox/SeatsStripRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SeatEastLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatEastCard"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Doğu"
+autowrap_mode = 3
+
+[node name="SeatNorthCard" type="PanelContainer" parent="SafeAreaContainer/RootVBox/SeatsStripRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SeatNorthLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatNorthCard"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Kuzey"
+autowrap_mode = 3
+
+[node name="SeatWestCard" type="PanelContainer" parent="SafeAreaContainer/RootVBox/SeatsStripRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SeatWestLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatWestCard"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Batı"
+autowrap_mode = 3
+
+[node name="TableCenterPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"FeltPanel"
+
+[node name="TableCenterRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/TableCenterPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CenterPilesVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/TableCenterPanel/TableCenterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="PilesTopRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/TableCenterPanel/TableCenterRow/CenterPilesVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="IndicatorCard" type="PanelContainer" parent="SafeAreaContainer/RootVBox/TableCenterPanel/TableCenterRow/CenterPilesVBox/PilesTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="IndicatorLabel" type="Label" parent="SafeAreaContainer/RootVBox/TableCenterPanel/TableCenterRow/CenterPilesVBox/PilesTopRow/IndicatorCard"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Gösterge"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="DrawStockButton" type="Button" parent="SafeAreaContainer/RootVBox/TableCenterPanel/TableCenterRow/CenterPilesVBox/PilesTopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Desteden Çek"
+
+[node name="DrawDiscardButton" type="Button" parent="SafeAreaContainer/RootVBox/TableCenterPanel/TableCenterRow/CenterPilesVBox/PilesTopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Yandan Çek"
+
+[node name="MeldsPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/TableCenterPanel/TableCenterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.25
+
+[node name="MeldsVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/TableCenterPanel/TableCenterRow/MeldsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MeldsHeaderLabel" type="Label" parent="SafeAreaContainer/RootVBox/TableCenterPanel/TableCenterRow/MeldsPanel/MeldsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Açılmış Eller"
+
+[node name="MeldsScroll" type="ScrollContainer" parent="SafeAreaContainer/RootVBox/TableCenterPanel/TableCenterRow/MeldsPanel/MeldsVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MeldsFlow" type="HFlowContainer" parent="SafeAreaContainer/RootVBox/TableCenterPanel/TableCenterRow/MeldsPanel/MeldsVBox/MeldsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="ActionBarScroll" type="ScrollContainer" parent="SafeAreaContainer/RootVBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+vertical_scroll_mode = 0
+
+[node name="ActionBarRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/ActionBarScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="DeclareIndicatorButton" type="Button" parent="SafeAreaContainer/RootVBox/ActionBarScroll/ActionBarRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(116, 48)
+layout_mode = 2
+text = "Gösterge"
+
+[node name="FinishRoundButton" type="Button" parent="SafeAreaContainer/RootVBox/ActionBarScroll/ActionBarRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(116, 48)
+layout_mode = 2
+text = "Bitir"
+
+[node name="MeldSelectButton" type="Button" parent="SafeAreaContainer/RootVBox/ActionBarScroll/ActionBarRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+toggle_mode = true
+text = "El Seçimi"
+
+[node name="StageGroupButton" type="Button" parent="SafeAreaContainer/RootVBox/ActionBarScroll/ActionBarRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 48)
+layout_mode = 2
+text = "Grup Ekle"
+
+[node name="OpenSeriesButton" type="Button" parent="SafeAreaContainer/RootVBox/ActionBarScroll/ActionBarRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(108, 48)
+layout_mode = 2
+text = "Seri Aç"
+
+[node name="OpenPairsButton" type="Button" parent="SafeAreaContainer/RootVBox/ActionBarScroll/ActionBarRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 48)
+layout_mode = 2
+text = "Çift Aç"
+
+[node name="LayOffButton" type="Button" parent="SafeAreaContainer/RootVBox/ActionBarScroll/ActionBarRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 48)
+layout_mode = 2
+text = "İşle"
+
+[node name="ConfirmDiscardButton" type="Button" parent="SafeAreaContainer/RootVBox/ActionBarScroll/ActionBarRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 48)
+layout_mode = 2
+text = "Taşı At"
+
+[node name="RackView" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 178)
+layout_mode = 2
+script = ExtResource("2_rack_view")
+
+[node name="SpotlightOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_spotlight_overlay")
+
+[node name="CompletionOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.08, 0.1, 0.84)
+
+[node name="CompletionCenter" type="CenterContainer" parent="CompletionOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CompletionSheet" type="PanelContainer" parent="CompletionOverlay/CompletionCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+
+[node name="CompletionVBox" type="VBoxContainer" parent="CompletionOverlay/CompletionCenter/CompletionSheet"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="CompletionTitleLabel" type="Label" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.27451, 0.639216, 0.478431, 1)
+theme_override_font_sizes/font_size = 22
+text = "Ders Tamamlandı!"
+horizontal_alignment = 1
+
+[node name="CompletionSummaryLabel" type="Label" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="CompletionStatsLabel" type="Label" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+horizontal_alignment = 1
+
+[node name="CompletionButtonsRow" type="HBoxContainer" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CompletionNextButton" type="Button" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox/CompletionButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Sonraki Ders"
+
+[node name="CompletionReplayButton" type="Button" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox/CompletionButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Tekrar Oyna"
+
+[node name="CompletionMenuButton" type="Button" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox/CompletionButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(136, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ders Listesi"

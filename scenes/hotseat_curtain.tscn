@@ -1,0 +1,203 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/hotseat_curtain.gd" id="1_curtain_script"]
+
+[node name="HotseatCurtain" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+script = ExtResource("1_curtain_script")
+
+[node name="OpaqueBackdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0784314, 0.0980392, 0.121569, 1)
+
+[node name="SafeAreaContainer" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="CenterContainer" type="CenterContainer" parent="SafeAreaContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="CurtainSheet" type="PanelContainer" parent="SafeAreaContainer/CenterContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+
+[node name="CurtainVBox" type="VBoxContainer" parent="SafeAreaContainer/CenterContainer/CurtainSheet"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="CurtainBadgeLabel" type="Label" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788235, 0.588235, 0.227451, 1)
+theme_override_font_sizes/font_size = 14
+text = "Cihazı Aktarın"
+horizontal_alignment = 1
+
+[node name="PlayerTitleLabel" type="Label" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Sıra: Güney"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PrivacyNoteLabel" type="Label" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = "Diğer oyuncuların taşları gizlendi"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PinSectionVBox" type="VBoxContainer" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="PinPromptLabel" type="Label" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "4–6 haneli PIN kodunuzu girin"
+horizontal_alignment = 1
+
+[node name="PinDotsLabel" type="Label" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "○ ○ ○ ○"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PinErrorLabel" type="Label" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.819608, 0.360784, 0.337255, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="KeypadCenter" type="CenterContainer" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox"]
+layout_mode = 2
+
+[node name="KeypadGrid" type="GridContainer" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox/KeypadCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 3
+
+[node name="Key1Button" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox/KeypadCenter/KeypadGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 52)
+layout_mode = 2
+text = "1"
+
+[node name="Key2Button" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox/KeypadCenter/KeypadGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 52)
+layout_mode = 2
+text = "2"
+
+[node name="Key3Button" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox/KeypadCenter/KeypadGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 52)
+layout_mode = 2
+text = "3"
+
+[node name="Key4Button" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox/KeypadCenter/KeypadGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 52)
+layout_mode = 2
+text = "4"
+
+[node name="Key5Button" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox/KeypadCenter/KeypadGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 52)
+layout_mode = 2
+text = "5"
+
+[node name="Key6Button" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox/KeypadCenter/KeypadGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 52)
+layout_mode = 2
+text = "6"
+
+[node name="Key7Button" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox/KeypadCenter/KeypadGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 52)
+layout_mode = 2
+text = "7"
+
+[node name="Key8Button" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox/KeypadCenter/KeypadGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 52)
+layout_mode = 2
+text = "8"
+
+[node name="Key9Button" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox/KeypadCenter/KeypadGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 52)
+layout_mode = 2
+text = "9"
+
+[node name="KeyClearButton" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox/KeypadCenter/KeypadGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 52)
+layout_mode = 2
+text = "C"
+
+[node name="Key0Button" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox/KeypadCenter/KeypadGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 52)
+layout_mode = 2
+text = "0"
+
+[node name="KeyBackspaceButton" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox/KeypadCenter/KeypadGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 52)
+layout_mode = 2
+text = "⌫"
+
+[node name="PinConfirmButton" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PinSectionVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 54)
+layout_mode = 2
+text = "Onayla — Elimi Göster"
+
+[node name="ReadyNoPinButton" type="Button" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(280, 56)
+layout_mode = 2
+text = "Hazırım — Elimi Göster"
