@@ -1,0 +1,35 @@
+keys,tr,en
+app.title,LibreOkey,LibreOkey
+app.subtitle,Özgür ve Açık Kaynak Türk Okeyi,Free & Open-Source Turkish Okey
+ui.language,Dil,Language
+ui.lang_tr,TR,TR
+ui.lang_en,EN,EN
+ui.colorblind_mode,Renk Körlüğü Modu,Colorblind Mode
+ui.colorblind_on,Yüksek Kontrast + Semboller Açık,High Contrast + Symbols On
+ui.colorblind_off,Yumuşatılmış Göz Yormayan Palet,Softened Eye-Friendly Palette
+ui.tile_preview_title,Taş Paleti ve Masa Önizlemesi,Tile Palette & Table Preview
+ui.tile_preview_hint,Mat keçe masa üzerinde fildişi taş okunabilirliği,Ivory tile legibility on matte felt table
+ui.indicator_demo_label,Gösterge -> Okey Çözümleme,Indicator -> Okey Resolution
+ui.preview_deal_button,Örnek Dağıtım Yenile,Refresh Sample Deal
+ui.switch_variant_button,Varyant Değiştir,Switch Variant
+ui.touch_budget_note,Mobil Dokunma Hedefi >=48dp • Güvenli Alan Aktif,Mobile Touch Target >=48dp • Safe Area Active
+ui.bridge_title,libreokey/core GDExtension Köprüsü,libreokey/core GDExtension Bridge
+ui.bridge_connected,Bağlı (Yerel Rust Kütüphanesi),Connected (Native Rust Library)
+ui.bridge_unavailable,Yerel Köprü Yüklü Değil (Host Derlemesi Gerekli),Native Bridge Not Loaded (Host Build Required)
+ui.bridge_version_label,Köprü Sürümü,Bridge Version
+ui.bridge_deck_label,Standart Deste,Standard Deck
+ui.bridge_abis_label,Android ABI Hedefleri,Android ABI Targets
+ui.bridge_variants_label,Kayıtlı Varyantlar,Registered Variants
+ui.bridge_deal_label,Deterministik Dağıtım Önizlemesi,Deterministic Deal Preview
+ui.bridge_remaining_label,Kalan Deste,Remaining Deck
+ui.bridge_tiles_unit,taş,tiles
+tile.color.red,Kırmızı,Red
+tile.color.yellow,Sarı,Yellow
+tile.color.blue,Mavi,Blue
+tile.color.black,Siyah,Black
+tile.false_okey,Sahte Okey,False Okey
+tile.okey_badge,OKEY,OKEY
+variant.classic.name,Klasik (Düz) Okey,Classic (Straight) Okey
+variant.classic.description,14/15 taşla oynanan geleneksel 106 taşlı Türk Okeyi,Traditional 106-tile Turkish Okey played with 14/15-tile hands
+variant.okey101.name,101 Okey,101 Okey
+variant.okey101.description,21/22 taş ve 101 puan el açma barajlı stratejik Okey,Strategic Okey with 21/22-tile hands and 101-point opening threshold
