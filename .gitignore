@@ -1,0 +1,16 @@
+# Godot 4
+.godot/
+*.translation
+export_presets.cfg
+android/build/
+
+# Rust GDExtension
+/rust/target
+/rust/Cargo.lock
+*.so
+*.apk
+*.aab
+
+# OS
+.DS_Store
+Thumbs.db
