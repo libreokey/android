@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Portrait 06 - Bilge Dede">
+  <circle cx="64" cy="64" r="60" fill="#2E2A25" stroke="#B87D14" stroke-width="4"/>
+  <!-- Shoulders & crimson cardigan -->
+  <path d="M22 114 C27 90 43 84 64 84 C85 84 101 90 106 114 Z" fill="#8C3430"/>
+  <path d="M50 85 L64 108 L78 85 Z" fill="#F4EFE6"/>
+  <!-- Neck & Face -->
+  <rect x="55" y="72" width="18" height="15" rx="6" fill="#E3B998"/>
+  <ellipse cx="64" cy="56" rx="21" ry="23" fill="#EFC7A7"/>
+  <!-- Traditional flat cap (kasket) -->
+  <path d="M39 42 C41 25 53 21 67 22 C81 23 89 31 89 41 Z" fill="#35414F"/>
+  <path d="M38 42 Q64 36 93 43 Q64 47 38 42 Z" fill="#27303A"/>
+  <!-- White eyebrows & warm beard -->
+  <path d="M49 48 Q55 44 61 48" fill="none" stroke="#E6ECF2" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M67 48 Q73 44 79 48" fill="none" stroke="#E6ECF2" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="55.5" cy="54" r="2.4" fill="#1E242B"/>
+  <circle cx="72.5" cy="54" r="2.4" fill="#1E242B"/>
+  <path d="M45 61 C45 77 54 84 64 84 C74 84 83 77 83 61 C77 65 70 63 64 63 C58 63 51 65 45 61 Z" fill="#E6ECF2"/>
+  <path d="M58 68 Q64 72 70 68" fill="none" stroke="#8C583A" stroke-width="2" stroke-linecap="round"/>
+</svg>

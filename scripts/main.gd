@@ -4,7 +4,8 @@ extends Control
 ## 2. Hotseat (Pass & Play / Elden Ele) setup with optional per-seat PINs & AI fill
 ## 3. Touch Spotlight Tutorial Menu (3 Basic + 4 Advanced lessons with local progress)
 ##
-## Also preserves the eye-friendly / colorblind tile palette preview and LibreOkeyBridge diagnostics.
+## Also includes a >=48dp CC0 player portrait picker, quick SFX mute toggle,
+## eye-friendly / colorblind tile palette preview, and LibreOkeyBridge diagnostics.
 
 const GAME_TABLE_SCENE_PATH := "res://scenes/game_table.tscn"
 const HOTSEAT_SETUP_SCENE_PATH := "res://scenes/hotseat_setup.tscn"
@@ -27,6 +28,7 @@ const VARIANT_CYCLE := ["classic", "okey101"]
 @onready var safe_area_container: MarginContainer = %SafeAreaContainer
 @onready var app_title_label: Label = %AppTitleLabel
 @onready var app_subtitle_label: Label = %AppSubtitleLabel
+@onready var audio_mute_button: Button = %AudioMuteButton
 @onready var lang_tr_button: Button = %LangTrButton
 @onready var lang_en_button: Button = %LangEnButton
 @onready var colorblind_toggle: CheckButton = %ColorblindToggle
@@ -43,6 +45,12 @@ const VARIANT_CYCLE := ["classic", "okey101"]
 @onready var ai_medium_button: Button = %AiMediumButton
 @onready var ai_hard_button: Button = %AiHardButton
 @onready var start_table_button: Button = %StartTableButton
+
+@onready var portrait_picker_panel: PanelContainer = %PortraitPickerPanel
+@onready var portrait_picker_title_label: Label = %PortraitPickerTitleLabel
+@onready var portrait_selected_label: Label = %PortraitSelectedLabel
+@onready var portrait_picker_hint_label: Label = %PortraitPickerHintLabel
+@onready var portrait_buttons_row: HBoxContainer = %PortraitButtonsRow
 
 @onready var hotseat_card_panel: PanelContainer = %HotseatCardPanel
 @onready var hotseat_card_title_label: Label = %HotseatCardTitleLabel
@@ -84,9 +92,19 @@ func _ready() -> void:
 	_apply_touch_target_minimums()
 	_apply_safe_area()
 
-	lang_tr_button.pressed.connect(func() -> void: I18nManager.set_locale("tr"))
-	lang_en_button.pressed.connect(func() -> void: I18nManager.set_locale("en"))
-	colorblind_toggle.toggled.connect(func(pressed: bool) -> void: ThemeManager.set_colorblind_mode(pressed))
+	audio_mute_button.toggled.connect(_on_audio_mute_toggled)
+	lang_tr_button.pressed.connect(func() -> void:
+		AudioManager.play_select()
+		I18nManager.set_locale("tr")
+	)
+	lang_en_button.pressed.connect(func() -> void:
+		AudioManager.play_select()
+		I18nManager.set_locale("en")
+	)
+	colorblind_toggle.toggled.connect(func(pressed: bool) -> void:
+		AudioManager.play_select()
+		ThemeManager.set_colorblind_mode(pressed)
+	)
 	switch_variant_button.pressed.connect(_on_switch_variant_pressed)
 	refresh_deal_button.pressed.connect(_on_refresh_deal_pressed)
 
@@ -105,6 +123,8 @@ func _ready() -> void:
 
 	I18nManager.locale_changed.connect(_on_locale_changed)
 	ThemeManager.theme_changed.connect(_on_theme_changed)
+	AudioManager.audio_settings_changed.connect(_on_audio_settings_changed)
+	PortraitCatalog.player_portrait_changed.connect(_on_player_portrait_changed)
 
 	colorblind_toggle.set_pressed_no_signal(ThemeManager.is_colorblind_mode())
 	_sync_launch_selector_buttons()
@@ -123,6 +143,7 @@ func _init_bridge() -> void:
 
 func _apply_card_styles() -> void:
 	single_player_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_OK))
+	portrait_picker_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.UI_SURFACE_ELEVATED))
 	hotseat_card_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_WARN))
 	tutorial_card_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_INFO))
 
@@ -133,6 +154,7 @@ func _apply_safe_area() -> void:
 
 func _apply_touch_target_minimums() -> void:
 	var controls: Array[Control] = [
+		audio_mute_button,
 		lang_tr_button,
 		lang_en_button,
 		colorblind_toggle,
@@ -154,8 +176,38 @@ func _apply_touch_target_minimums() -> void:
 		ThemeManager.apply_min_touch_size(control)
 
 
+func _on_audio_mute_toggled(pressed: bool) -> void:
+	Haptics.pulse_select()
+	AudioManager.set_enabled(pressed)
+	if pressed:
+		AudioManager.play_select()
+	_sync_audio_button()
+
+
+func _on_audio_settings_changed(_muted: bool, _volume: float) -> void:
+	_sync_audio_button()
+
+
+func _sync_audio_button() -> void:
+	var enabled := AudioManager.is_enabled()
+	audio_mute_button.set_pressed_no_signal(enabled)
+	audio_mute_button.text = tr("ui.sfx_on") if enabled else tr("ui.sfx_off")
+
+
+func _on_player_portrait_changed(_portrait_id: String) -> void:
+	_refresh_portrait_picker()
+
+
+func _on_portrait_selected(portrait_id: String) -> void:
+	Haptics.pulse_select()
+	AudioManager.play_select()
+	PortraitCatalog.set_player_portrait(portrait_id)
+	_refresh_portrait_picker()
+
+
 func _select_table_variant(variant_id: String, folding_mode: String) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_selected_variant_id = variant_id
 	_selected_folding_mode = folding_mode
 	_variant_index = 0 if variant_id == "classic" else 1
@@ -165,12 +217,14 @@ func _select_table_variant(variant_id: String, folding_mode: String) -> void:
 
 func _select_play_mode(play_mode: String) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_selected_play_mode = play_mode
 	_sync_launch_selector_buttons()
 
 
 func _select_ai_difficulty(difficulty: String) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_selected_ai_difficulty = difficulty
 	_sync_launch_selector_buttons()
 
@@ -192,6 +246,7 @@ func _sync_launch_selector_buttons() -> void:
 
 func _on_start_table_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	if get_tree() != null:
 		get_tree().set_meta(
 			LAUNCH_META_KEY,
@@ -202,6 +257,7 @@ func _on_start_table_pressed() -> void:
 				"folding_mode": _selected_folding_mode,
 				"ai_difficulty": _selected_ai_difficulty,
 				"seed": _deal_seed,
+				"seat_portraits": PortraitCatalog.assign_table_portraits(),
 			},
 		)
 		get_tree().change_scene_to_file(GAME_TABLE_SCENE_PATH)
@@ -209,12 +265,14 @@ func _on_start_table_pressed() -> void:
 
 func _on_open_hotseat_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	if get_tree() != null:
 		get_tree().change_scene_to_file(HOTSEAT_SETUP_SCENE_PATH)
 
 
 func _on_open_tutorial_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	if get_tree() != null:
 		get_tree().change_scene_to_file(TUTORIAL_MENU_SCENE_PATH)
 
@@ -230,6 +288,7 @@ func _on_theme_changed(enabled: bool) -> void:
 
 func _on_switch_variant_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_variant_index = (_variant_index + 1) % VARIANT_CYCLE.size()
 	_selected_variant_id = VARIANT_CYCLE[_variant_index]
 	_sync_launch_selector_buttons()
@@ -238,12 +297,15 @@ func _on_switch_variant_pressed() -> void:
 
 func _on_refresh_deal_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_deal_seed += 1
 	_refresh_bridge_readout()
 
 
 func _refresh_all() -> void:
 	_refresh_translations()
+	_sync_audio_button()
+	_refresh_portrait_picker()
 	_refresh_tutorial_progress_badge()
 	_refresh_palette_and_tiles()
 	_refresh_bridge_readout()
@@ -270,6 +332,9 @@ func _refresh_translations() -> void:
 	ai_hard_button.text = tr("ai.difficulty.hard")
 	start_table_button.text = tr("lobby.start_single_player")
 
+	portrait_picker_title_label.text = tr("portrait.picker_title")
+	portrait_picker_hint_label.text = tr("portrait.picker_hint")
+
 	hotseat_card_title_label.text = tr("lobby.hotseat_title")
 	hotseat_card_desc_label.text = tr("lobby.hotseat_desc")
 	open_hotseat_button.text = tr("lobby.hotseat_open")
@@ -284,6 +349,38 @@ func _refresh_translations() -> void:
 	refresh_deal_button.text = tr("ui.preview_deal_button")
 	bridge_title_label.text = tr("ui.bridge_title")
 	footer_label.text = tr("ui.touch_budget_note")
+
+
+func _refresh_portrait_picker() -> void:
+	var selected_id := PortraitCatalog.get_player_portrait()
+	portrait_selected_label.text = tr("portrait.selected_label") % PortraitCatalog.get_portrait_name(selected_id)
+
+	for child in portrait_buttons_row.get_children():
+		child.queue_free()
+
+	for pid: String in PortraitCatalog.PORTRAIT_IDS:
+		var is_selected := pid == selected_id
+		var btn := Button.new()
+		btn.toggle_mode = true
+		btn.button_pressed = is_selected
+		btn.expand_icon = true
+		btn.icon = PortraitCatalog.get_portrait_texture(pid)
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.tooltip_text = PortraitCatalog.get_portrait_name(pid)
+		ThemeManager.apply_min_touch_size(btn, 64.0, 64.0)
+
+		var border := ThemeManager.ACCENT_OK if is_selected else ThemeManager.UI_SURFACE_ELEVATED
+		var bg := Color(0.16, 0.30, 0.24, 1.0) if is_selected else ThemeManager.UI_BG_DEEP
+		var style := ThemeManager.make_tile_stylebox(border, 3 if is_selected else 1, bg)
+		style.set_corner_radius_all(12)
+		style.content_margin_left = 6.0
+		style.content_margin_right = 6.0
+		style.content_margin_top = 6.0
+		style.content_margin_bottom = 6.0
+		btn.add_theme_stylebox_override("normal", style)
+		btn.add_theme_stylebox_override("pressed", style)
+		btn.pressed.connect(_on_portrait_selected.bind(pid))
+		portrait_buttons_row.add_child(btn)
 
 
 func _refresh_tutorial_progress_badge() -> void:

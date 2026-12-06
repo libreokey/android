@@ -14,6 +14,8 @@ const MAX_PIN_LEN := 6
 @onready var safe_area_container: MarginContainer = %SafeAreaContainer
 @onready var curtain_sheet: PanelContainer = %CurtainSheet
 @onready var curtain_badge_label: Label = %CurtainBadgeLabel
+@onready var player_portrait_panel: PanelContainer = %PlayerPortraitPanel
+@onready var player_portrait_rect: TextureRect = %PlayerPortraitRect
 @onready var player_title_label: Label = %PlayerTitleLabel
 @onready var privacy_note_label: Label = %PrivacyNoteLabel
 
@@ -39,12 +41,24 @@ const MAX_PIN_LEN := 6
 
 var _seat: String = "south"
 var _player_name: String = ""
+var _portrait_id: String = ""
 var _has_pin: bool = false
 var _entered_pin: String = ""
 
 
 func _ready() -> void:
 	curtain_sheet.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_WARN))
+	var avatar_box := StyleBoxFlat.new()
+	avatar_box.bg_color = ThemeManager.UI_BG_DEEP
+	avatar_box.border_color = ThemeManager.ACCENT_WARN
+	avatar_box.set_border_width_all(2)
+	avatar_box.set_corner_radius_all(38)
+	avatar_box.content_margin_left = 4.0
+	avatar_box.content_margin_right = 4.0
+	avatar_box.content_margin_top = 4.0
+	avatar_box.content_margin_bottom = 4.0
+	player_portrait_panel.add_theme_stylebox_override("panel", avatar_box)
+
 	_apply_safe_area()
 	_apply_touch_minimums()
 	_connect_keypad()
@@ -105,16 +119,20 @@ func _connect_keypad() -> void:
 	ready_no_pin_button.pressed.connect(_on_ready_no_pin_pressed)
 
 
-func show_for_seat(seat: String, player_name: String, has_pin: bool) -> void:
+func show_for_seat(seat: String, player_name: String, has_pin: bool, portrait_id: String = "") -> void:
 	_seat = seat
 	_player_name = player_name
 	_has_pin = has_pin
+	_portrait_id = portrait_id
 	_entered_pin = ""
 	if is_node_ready():
 		pin_error_label.visible = false
 		pin_error_label.text = ""
 		pin_section_vbox.visible = _has_pin
 		ready_no_pin_button.visible = not _has_pin
+		var resolved_pid := _portrait_id if not _portrait_id.is_empty() else PortraitCatalog.get_player_portrait()
+		player_portrait_rect.texture = PortraitCatalog.get_portrait_texture(resolved_pid)
+		player_portrait_panel.visible = player_portrait_rect.texture != null
 		_refresh_translations()
 		_refresh_pin_dots()
 	visible = true
@@ -130,6 +148,7 @@ func hide_curtain() -> void:
 
 func show_pin_error(message: String = "") -> void:
 	Haptics.pulse_guard_warning()
+	AudioManager.play_guard_warn()
 	_entered_pin = ""
 	if is_node_ready():
 		pin_error_label.text = message if not message.is_empty() else tr("hotseat.curtain.wrong_pin")
@@ -139,6 +158,7 @@ func show_pin_error(message: String = "") -> void:
 
 func _on_digit_pressed(digit: String) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	if _entered_pin.length() >= MAX_PIN_LEN:
 		return
 	_entered_pin += digit
@@ -148,6 +168,7 @@ func _on_digit_pressed(digit: String) -> void:
 
 func _on_clear_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_entered_pin = ""
 	pin_error_label.visible = false
 	_refresh_pin_dots()
@@ -155,6 +176,7 @@ func _on_clear_pressed() -> void:
 
 func _on_backspace_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	if not _entered_pin.is_empty():
 		_entered_pin = _entered_pin.substr(0, _entered_pin.length() - 1)
 	pin_error_label.visible = false
@@ -166,11 +188,13 @@ func _on_pin_confirm_pressed() -> void:
 		show_pin_error(tr("hotseat.curtain.pin_too_short"))
 		return
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	unlock_requested.emit(_seat, _entered_pin)
 
 
 func _on_ready_no_pin_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	unlock_requested.emit(_seat, "")
 
 

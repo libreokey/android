@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/game_table.gd" id="1_table_script"]
 [ext_resource type="Script" path="res://scripts/discard_drop_zone.gd" id="2_drop_zone"]
 [ext_resource type="Script" path="res://scripts/rack_view.gd" id="3_rack_view"]
 [ext_resource type="PackedScene" path="res://scenes/hotseat_curtain.tscn" id="4_hotseat_curtain"]
+[ext_resource type="PackedScene" path="res://scenes/win_celebration.tscn" id="5_win_celebration"]
 
 [node name="GameTable" type="Control"]
 layout_mode = 3
@@ -100,9 +101,23 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SeatSouthLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatSouthCard"]
+[node name="SeatSouthRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatSouthCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SeatSouthPortrait" type="TextureRect" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatSouthCard/SeatSouthRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SeatSouthLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatSouthCard/SeatSouthRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Güney"
 autowrap_mode = 3
@@ -112,9 +127,23 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SeatEastLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatEastCard"]
+[node name="SeatEastRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatEastCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SeatEastPortrait" type="TextureRect" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatEastCard/SeatEastRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SeatEastLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatEastCard/SeatEastRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Doğu"
 autowrap_mode = 3
@@ -124,9 +153,23 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SeatNorthLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatNorthCard"]
+[node name="SeatNorthRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatNorthCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SeatNorthPortrait" type="TextureRect" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatNorthCard/SeatNorthRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SeatNorthLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatNorthCard/SeatNorthRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Kuzey"
 autowrap_mode = 3
@@ -136,9 +179,23 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SeatWestLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatWestCard"]
+[node name="SeatWestRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatWestCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SeatWestPortrait" type="TextureRect" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatWestCard/SeatWestRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SeatWestLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatWestCard/SeatWestRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Batı"
 autowrap_mode = 3
@@ -429,7 +486,7 @@ grow_vertical = 2
 
 [node name="SettingsSheet" type="PanelContainer" parent="SettingsModalOverlay/SettingsCenter"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(540, 0)
+custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
 
 [node name="SettingsVBox" type="VBoxContainer" parent="SettingsModalOverlay/SettingsCenter/SettingsSheet"]
@@ -504,21 +561,49 @@ text = "Kapalı"
 
 [node name="TogglesRow" type="HBoxContainer" parent="SettingsModalOverlay/SettingsCenter/SettingsSheet/SettingsVBox"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="HapticsToggle" type="CheckButton" parent="SettingsModalOverlay/SettingsCenter/SettingsSheet/SettingsVBox/TogglesRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 48)
+custom_minimum_size = Vector2(148, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Titreşim (Haptic)"
 
+[node name="SfxToggle" type="CheckButton" parent="SettingsModalOverlay/SettingsCenter/SettingsSheet/SettingsVBox/TogglesRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ses Efektleri (SFX)"
+
 [node name="ColorblindToggle" type="CheckButton" parent="SettingsModalOverlay/SettingsCenter/SettingsSheet/SettingsVBox/TogglesRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 48)
+custom_minimum_size = Vector2(148, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Renk Körlüğü"
+
+[node name="SfxVolumeRow" type="HBoxContainer" parent="SettingsModalOverlay/SettingsCenter/SettingsSheet/SettingsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="SfxVolumeLabel" type="Label" parent="SettingsModalOverlay/SettingsCenter/SettingsSheet/SettingsVBox/SfxVolumeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Ses Düzeyi: 85%"
+
+[node name="SfxVolumeSlider" type="HSlider" parent="SettingsModalOverlay/SettingsCenter/SettingsSheet/SettingsVBox/SfxVolumeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 100.0
+step = 5.0
+value = 85.0
 
 [node name="LanguageRow" type="HBoxContainer" parent="SettingsModalOverlay/SettingsCenter/SettingsSheet/SettingsVBox"]
 layout_mode = 2
@@ -545,66 +630,9 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Kapat"
 
-[node name="RoundEndOverlay" type="ColorRect" parent="."]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.06, 0.08, 0.1, 0.8)
-
-[node name="RoundEndCenter" type="CenterContainer" parent="RoundEndOverlay"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="RoundEndSheet" type="PanelContainer" parent="RoundEndOverlay/RoundEndCenter"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(460, 0)
-layout_mode = 2
-
-[node name="RoundEndVBox" type="VBoxContainer" parent="RoundEndOverlay/RoundEndCenter/RoundEndSheet"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="RoundEndTitleLabel" type="Label" parent="RoundEndOverlay/RoundEndCenter/RoundEndSheet/RoundEndVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.27451, 0.639216, 0.478431, 1)
-theme_override_font_sizes/font_size = 22
-text = "El Tamamlandı"
-
-[node name="RoundEndDetailsLabel" type="Label" parent="RoundEndOverlay/RoundEndCenter/RoundEndSheet/RoundEndVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = ""
-autowrap_mode = 3
-
-[node name="RoundEndButtonsRow" type="HBoxContainer" parent="RoundEndOverlay/RoundEndCenter/RoundEndSheet/RoundEndVBox"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="RoundEndNewButton" type="Button" parent="RoundEndOverlay/RoundEndCenter/RoundEndSheet/RoundEndVBox/RoundEndButtonsRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Yeni El"
-
-[node name="RoundEndLobbyButton" type="Button" parent="RoundEndOverlay/RoundEndCenter/RoundEndSheet/RoundEndVBox/RoundEndButtonsRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Lobiye Dön"
-
 [node name="HotseatCurtain" parent="." instance=ExtResource("4_hotseat_curtain")]
 unique_name_in_owner = true
 visible = false
+
+[node name="WinCelebration" parent="." instance=ExtResource("5_win_celebration")]
+unique_name_in_owner = true

@@ -59,8 +59,14 @@ func _apply_touch_minimums() -> void:
 
 func _connect_signals() -> void:
 	back_button.pressed.connect(_on_back_pressed)
-	lang_tr_button.pressed.connect(func() -> void: I18nManager.set_locale("tr"))
-	lang_en_button.pressed.connect(func() -> void: I18nManager.set_locale("en"))
+	lang_tr_button.pressed.connect(func() -> void:
+		AudioManager.play_select()
+		I18nManager.set_locale("tr")
+	)
+	lang_en_button.pressed.connect(func() -> void:
+		AudioManager.play_select()
+		I18nManager.set_locale("en")
+	)
 	I18nManager.locale_changed.connect(_on_locale_changed)
 
 
@@ -207,6 +213,7 @@ func _build_tutorial_card(entry: Dictionary, is_en: bool) -> PanelContainer:
 
 func _on_launch_tutorial(tutorial_id: String) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	if get_tree() != null:
 		get_tree().set_meta(TUTORIAL_META_KEY, tutorial_id)
 		get_tree().change_scene_to_file(TUTORIAL_PLAYER_SCENE_PATH)
@@ -214,6 +221,7 @@ func _on_launch_tutorial(tutorial_id: String) -> void:
 
 func _on_back_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	get_tree().change_scene_to_file(LOBBY_SCENE_PATH)
 
 

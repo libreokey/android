@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Portrait 07 - Kaptan">
+  <circle cx="64" cy="64" r="60" fill="#1D2F40" stroke="#2864A8" stroke-width="4"/>
+  <!-- Maritime striped sweater -->
+  <path d="M22 114 C27 90 43 84 64 84 C85 84 101 90 106 114 Z" fill="#2864A8"/>
+  <path d="M30 99 H98" stroke="#F4EFE6" stroke-width="4"/>
+  <path d="M26 109 H102" stroke="#F4EFE6" stroke-width="4"/>
+  <!-- Neck & Face -->
+  <rect x="55" y="72" width="18" height="15" rx="6" fill="#C48F65"/>
+  <ellipse cx="64" cy="55" rx="21" ry="23" fill="#D49E73"/>
+  <!-- Captain cap / beret -->
+  <path d="M40 42 C42 26 52 21 64 21 C76 21 86 26 88 42 Z" fill="#1E242B"/>
+  <rect x="42" y="38" width="44" height="6" rx="3" fill="#C9963A"/>
+  <circle cx="64" cy="31" r="3.5" fill="#F4EFE6"/>
+  <!-- Eyes & dark trimmed beard -->
+  <circle cx="55.5" cy="54" r="2.6" fill="#1E242B"/>
+  <circle cx="72.5" cy="54" r="2.6" fill="#1E242B"/>
+  <path d="M46 60 C46 74 54 81 64 81 C74 81 82 74 82 60 C77 65 71 64 64 64 C57 64 51 65 46 60 Z" fill="#27303A"/>
+  <path d="M58 68 Q64 72 70 68" fill="none" stroke="#F4EFE6" stroke-width="2" stroke-linecap="round"/>
+</svg>

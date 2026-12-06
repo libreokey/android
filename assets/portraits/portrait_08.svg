@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Portrait 08 - Okey Yıldızı">
+  <circle cx="64" cy="64" r="60" fill="#1F4A38" stroke="#C9963A" stroke-width="4"/>
+  <!-- Auburn bob hair -->
+  <path d="M37 64 C37 31 49 21 64 21 C79 21 91 31 91 64 C91 74 85 80 79 81 L49 81 C43 80 37 74 37 64 Z" fill="#8E3B2E"/>
+  <!-- Shoulders & matte slate jacket with ivory Okey tile lapel pin -->
+  <path d="M22 114 C27 90 43 84 64 84 C85 84 101 90 106 114 Z" fill="#27303A"/>
+  <path d="M51 84 L64 104 L77 84 Z" fill="#46A37A"/>
+  <rect x="76" y="95" width="10" height="14" rx="2" fill="#F4EFE6" stroke="#C9963A" stroke-width="1.2"/>
+  <circle cx="81" cy="102" r="2.2" fill="#C2413B"/>
+  <!-- Neck & Face -->
+  <rect x="56" y="72" width="16" height="15" rx="6" fill="#E6BC9A"/>
+  <ellipse cx="64" cy="55" rx="19" ry="22" fill="#F2CAA9"/>
+  <!-- Side-swept bangs -->
+  <path d="M44 49 C49 34 65 30 82 40 C74 39 59 41 44 49 Z" fill="#752E23"/>
+  <!-- Eyes & smile -->
+  <circle cx="56" cy="55" r="2.6" fill="#1E242B"/>
+  <circle cx="72" cy="55" r="2.6" fill="#1E242B"/>
+  <path d="M51 49 Q56 46 60 49" fill="none" stroke="#5E241C" stroke-width="2" stroke-linecap="round"/>
+  <path d="M68 49 Q72 46 77 49" fill="none" stroke="#5E241C" stroke-width="2" stroke-linecap="round"/>
+  <path d="M57 66 Q64 72 71 66" fill="none" stroke="#B84B42" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

@@ -1,7 +1,7 @@
 extends Control
 ## Mobile Hotseat (Pass & Play / Elden Ele) setup screen with safe-area margins and >=48dp
-## touch controls allowing 1..=4 Human seats (with display name and optional 4–6 digit PIN)
-## plus AI-filled remaining seats with configurable Easy / Medium / Hard difficulty.
+## touch controls allowing 1..=4 Human seats (with display name, CC0 portrait picker, and
+## optional 4–6 digit PIN) plus AI-filled remaining seats with configurable Easy / Medium / Hard difficulty.
 
 const LOBBY_SCENE_PATH := "res://scenes/main.tscn"
 const GAME_TABLE_SCENE_PATH := "res://scenes/game_table.tscn"
@@ -39,15 +39,16 @@ var _default_ai_difficulty: String = "medium"
 var _seed: int = 42
 
 var _seat_configs: Dictionary = {
-	"south": {"kind": "human", "name": "Oyuncu 1", "pin": "", "ai_difficulty": "medium"},
-	"east": {"kind": "ai", "name": "Bot Doğu", "pin": "", "ai_difficulty": "medium"},
-	"north": {"kind": "human", "name": "Oyuncu 2", "pin": "", "ai_difficulty": "medium"},
-	"west": {"kind": "ai", "name": "Bot Batı", "pin": "", "ai_difficulty": "medium"},
+	"south": {"kind": "human", "name": "Oyuncu 1", "pin": "", "ai_difficulty": "medium", "portrait_id": "portrait_01"},
+	"east": {"kind": "ai", "name": "Bot Doğu", "pin": "", "ai_difficulty": "medium", "portrait_id": "portrait_03"},
+	"north": {"kind": "human", "name": "Oyuncu 2", "pin": "", "ai_difficulty": "medium", "portrait_id": "portrait_04"},
+	"west": {"kind": "ai", "name": "Bot Batı", "pin": "", "ai_difficulty": "medium", "portrait_id": "portrait_05"},
 }
 
 
 func _ready() -> void:
 	_seed = int(Time.get_unix_time_from_system()) % 100000 + 101
+	_init_default_portraits()
 	_apply_safe_area()
 	_apply_touch_minimums()
 	_connect_signals()
@@ -61,6 +62,13 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and is_node_ready():
 		_apply_safe_area()
 		_update_grid_columns()
+
+
+func _init_default_portraits() -> void:
+	var assigned := PortraitCatalog.assign_table_portraits()
+	for seat_key: String in SEAT_KEYS:
+		var cfg: Dictionary = _seat_configs[seat_key]
+		cfg["portrait_id"] = str(assigned.get(seat_key, PortraitCatalog.DEFAULT_PORTRAIT_ID))
 
 
 func _apply_safe_area() -> void:
@@ -95,8 +103,14 @@ func _apply_touch_minimums() -> void:
 
 func _connect_signals() -> void:
 	back_button.pressed.connect(_on_back_pressed)
-	lang_tr_button.pressed.connect(func() -> void: I18nManager.set_locale("tr"))
-	lang_en_button.pressed.connect(func() -> void: I18nManager.set_locale("en"))
+	lang_tr_button.pressed.connect(func() -> void:
+		AudioManager.play_select()
+		I18nManager.set_locale("tr")
+	)
+	lang_en_button.pressed.connect(func() -> void:
+		AudioManager.play_select()
+		I18nManager.set_locale("en")
+	)
 
 	variant_classic_button.pressed.connect(func() -> void: _select_variant("classic", "non_folding"))
 	variant_101_non_fold_button.pressed.connect(func() -> void: _select_variant("okey101", "non_folding"))
@@ -114,6 +128,7 @@ func _connect_signals() -> void:
 
 func _select_variant(variant_id: String, folding: String) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_variant_id = variant_id
 	_folding_mode = folding
 	_sync_rule_buttons()
@@ -121,6 +136,7 @@ func _select_variant(variant_id: String, folding: String) -> void:
 
 func _select_play_mode(play_mode: String) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_play_mode = play_mode
 	_sync_rule_buttons()
 	_rebuild_seat_cards()
@@ -128,6 +144,7 @@ func _select_play_mode(play_mode: String) -> void:
 
 func _select_default_ai(difficulty: String) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_default_ai_difficulty = difficulty
 	for seat_key: String in SEAT_KEYS:
 		var cfg: Dictionary = _seat_configs[seat_key]
@@ -159,6 +176,7 @@ func _rebuild_seat_cards() -> void:
 func _build_seat_card(seat_key: String) -> PanelContainer:
 	var cfg: Dictionary = _seat_configs[seat_key]
 	var is_human := str(cfg.get("kind", "human")) == "human"
+	var portrait_id := PortraitCatalog.normalize_portrait_id(str(cfg.get("portrait_id", PortraitCatalog.DEFAULT_PORTRAIT_ID)))
 
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -169,27 +187,54 @@ func _build_seat_card(seat_key: String) -> PanelContainer:
 	vbox.add_theme_constant_override("separation", 8)
 	card.add_child(vbox)
 
-	# Title + Human/AI toggle row
+	# Portrait + Title + Human/AI toggle row
 	var top_row := HBoxContainer.new()
 	top_row.add_theme_constant_override("separation", 8)
+	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	vbox.add_child(top_row)
+
+	var portrait_btn := Button.new()
+	portrait_btn.expand_icon = true
+	portrait_btn.icon = PortraitCatalog.get_portrait_texture(portrait_id)
+	portrait_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	portrait_btn.tooltip_text = "%s (%s)" % [PortraitCatalog.get_portrait_name(portrait_id), tr("hotseat.seat.portrait_tap")]
+	ThemeManager.apply_min_touch_size(portrait_btn, 52.0, 52.0)
+	var p_style := ThemeManager.make_tile_stylebox(accent, 2, ThemeManager.UI_BG_DEEP)
+	p_style.set_corner_radius_all(12)
+	p_style.content_margin_left = 4.0
+	p_style.content_margin_right = 4.0
+	p_style.content_margin_top = 4.0
+	p_style.content_margin_bottom = 4.0
+	portrait_btn.add_theme_stylebox_override("normal", p_style)
+	portrait_btn.pressed.connect(_on_cycle_seat_portrait.bind(seat_key))
+	top_row.add_child(portrait_btn)
 
 	var team_suffix := ""
 	if _play_mode == "partnership":
 		var team_key := "team_a" if (seat_key == "south" or seat_key == "north") else "team_b"
 		team_suffix = " [%s]" % tr("team." + team_key)
 
+	var title_vbox := VBoxContainer.new()
+	title_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_vbox.add_theme_constant_override("separation", 1)
+	top_row.add_child(title_vbox)
+
 	var title_lbl := Label.new()
-	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.add_theme_font_size_override("font_size", 16)
 	title_lbl.text = "%s%s" % [tr("seat." + seat_key), team_suffix]
-	top_row.add_child(title_lbl)
+	title_vbox.add_child(title_lbl)
+
+	var portrait_name_lbl := Label.new()
+	portrait_name_lbl.add_theme_font_size_override("font_size", 11)
+	portrait_name_lbl.add_theme_color_override("font_color", ThemeManager.UI_TEXT_MUTED)
+	portrait_name_lbl.text = PortraitCatalog.get_portrait_name(portrait_id)
+	title_vbox.add_child(portrait_name_lbl)
 
 	var human_btn := Button.new()
 	human_btn.toggle_mode = true
 	human_btn.button_pressed = is_human
 	human_btn.text = tr("hotseat.seat.human")
-	ThemeManager.apply_min_touch_size(human_btn, 88.0, 48.0)
+	ThemeManager.apply_min_touch_size(human_btn, 84.0, 48.0)
 	human_btn.pressed.connect(_on_seat_kind_selected.bind(seat_key, "human"))
 	top_row.add_child(human_btn)
 
@@ -197,7 +242,7 @@ func _build_seat_card(seat_key: String) -> PanelContainer:
 	ai_btn.toggle_mode = true
 	ai_btn.button_pressed = not is_human
 	ai_btn.text = tr("hotseat.seat.ai")
-	ThemeManager.apply_min_touch_size(ai_btn, 76.0, 48.0)
+	ThemeManager.apply_min_touch_size(ai_btn, 72.0, 48.0)
 	ai_btn.pressed.connect(_on_seat_kind_selected.bind(seat_key, "ai"))
 	top_row.add_child(ai_btn)
 
@@ -250,8 +295,29 @@ func _build_seat_card(seat_key: String) -> PanelContainer:
 	return card
 
 
+func _on_cycle_seat_portrait(seat_key: String) -> void:
+	Haptics.pulse_select()
+	AudioManager.play_select()
+	var cfg: Dictionary = _seat_configs[seat_key]
+	var current_id := str(cfg.get("portrait_id", PortraitCatalog.DEFAULT_PORTRAIT_ID))
+	var used_by_others: Dictionary = {}
+	for other_key: String in SEAT_KEYS:
+		if other_key != seat_key:
+			used_by_others[str(_seat_configs[other_key].get("portrait_id", ""))] = true
+
+	var candidate := PortraitCatalog.get_next_portrait_id(current_id, 1)
+	for _attempt in range(PortraitCatalog.PORTRAIT_IDS.size()):
+		if not used_by_others.has(candidate):
+			break
+		candidate = PortraitCatalog.get_next_portrait_id(candidate, 1)
+
+	cfg["portrait_id"] = candidate
+	_rebuild_seat_cards()
+
+
 func _on_seat_kind_selected(seat_key: String, kind: String) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	var cfg: Dictionary = _seat_configs[seat_key]
 	cfg["kind"] = kind
 	if kind == "ai":
@@ -278,6 +344,7 @@ func _on_seat_pin_changed(new_text: String, seat_key: String) -> void:
 
 func _on_clear_seat_pin(seat_key: String) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	var cfg: Dictionary = _seat_configs[seat_key]
 	cfg["pin"] = ""
 	_rebuild_seat_cards()
@@ -286,6 +353,7 @@ func _on_clear_seat_pin(seat_key: String) -> void:
 
 func _on_seat_ai_diff_selected(seat_key: String, diff: String) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	var cfg: Dictionary = _seat_configs[seat_key]
 	cfg["ai_difficulty"] = diff
 	_rebuild_seat_cards()
@@ -332,10 +400,13 @@ func _is_valid_pin(pin: String) -> bool:
 func _on_start_hotseat_pressed() -> void:
 	if not _validate_configuration():
 		Haptics.pulse_guard_warning()
+		AudioManager.play_guard_warn()
 		return
 	Haptics.pulse_select()
+	AudioManager.play_select()
 
 	var seats_payload: Array = []
+	var custom_portraits: Dictionary = {}
 	for seat_key: String in SEAT_KEYS:
 		var cfg: Dictionary = _seat_configs[seat_key]
 		var entry := {
@@ -348,6 +419,7 @@ func _on_start_hotseat_pressed() -> void:
 		if entry["kind"] == "human" and not pin.is_empty():
 			entry["pin"] = pin
 		seats_payload.append(entry)
+		custom_portraits[seat_key] = str(cfg.get("portrait_id", PortraitCatalog.DEFAULT_PORTRAIT_ID))
 
 	var hotseat_cfg := {
 		"variant_id": _variant_id,
@@ -369,6 +441,7 @@ func _on_start_hotseat_pressed() -> void:
 				"ai_difficulty": _default_ai_difficulty,
 				"seed": _seed,
 				"hotseat_config": hotseat_cfg,
+				"seat_portraits": PortraitCatalog.assign_table_portraits(custom_portraits),
 			},
 		)
 		get_tree().change_scene_to_file(GAME_TABLE_SCENE_PATH)
@@ -376,6 +449,7 @@ func _on_start_hotseat_pressed() -> void:
 
 func _on_back_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	get_tree().change_scene_to_file(LOBBY_SCENE_PATH)
 
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Portrait 01 - Kıraathane Ustası">
+  <circle cx="64" cy="64" r="60" fill="#1F4A38" stroke="#46A37A" stroke-width="4"/>
+  <circle cx="64" cy="64" r="53" fill="none" stroke="#265943" stroke-width="2" stroke-dasharray="6 5"/>
+  <!-- Shoulders & matte felt vest -->
+  <path d="M22 114 C26 90 42 84 64 84 C86 84 102 90 106 114 Z" fill="#27303A"/>
+  <path d="M44 86 L64 108 L84 86 L74 84 L64 96 L54 84 Z" fill="#F4EFE6"/>
+  <circle cx="77" cy="100" r="4" fill="#C9963A"/>
+  <!-- Neck & Head -->
+  <rect x="55" y="72" width="18" height="16" rx="6" fill="#D9A87E"/>
+  <ellipse cx="64" cy="54" rx="22" ry="25" fill="#E4B58B"/>
+  <!-- Silver-streaked hair -->
+  <path d="M41 51 C41 31 51 24 64 24 C77 24 87 31 87 51 C84 39 76 34 64 34 C52 34 44 39 41 51 Z" fill="#35414F"/>
+  <path d="M47 34 C54 29 66 28 74 31" fill="none" stroke="#9BA9B8" stroke-width="3" stroke-linecap="round"/>
+  <!-- Eyes & warm brows -->
+  <path d="M51 47 Q56 44 60 47" fill="none" stroke="#27303A" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M68 47 Q72 44 77 47" fill="none" stroke="#27303A" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="55.5" cy="53" r="2.6" fill="#1E242B"/>
+  <circle cx="72.5" cy="53" r="2.6" fill="#1E242B"/>
+  <!-- Classic Turkish mustache & smile -->
+  <path d="M51 64 C56 60 61 61 64 63 C67 61 72 60 77 64 C73 67 68 67 64 65 C60 67 55 67 51 64 Z" fill="#35414F"/>
+  <path d="M58 69 Q64 73 70 69" fill="none" stroke="#8C583A" stroke-width="2" stroke-linecap="round"/>
+</svg>
