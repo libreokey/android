@@ -1,0 +1,240 @@
+name: Release Android (APK & AAB)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Android versionName (defaults to tag name or 0.1.0-dev)"
+        required: false
+        default: ""
+      version_code:
+        description: "Android versionCode (defaults to GitHub run_number)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.4.1"
+  GODOT_RELEASE: "4.4.1-stable"
+  GODOT_TEMPLATE_DIR: "4.4.1.stable"
+  ANDROID_NDK_VERSION: "27.2.12479018"
+  ANDROID_COMPILE_SDK: "35"
+  ANDROID_BUILD_TOOLS: "35.0.0"
+  BUNDLE_SIZE_BUDGET_BYTES: "52428800"
+
+jobs:
+  build-android:
+    name: Build & Verify Android APK + AAB (<50 MB)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version metadata
+        id: version
+        shell: bash
+        run: |
+          if [[ -n "${{ github.event.inputs.version_name }}" ]]; then
+            ver_name="${{ github.event.inputs.version_name }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            ver_name="${GITHUB_REF#refs/tags/v}"
+          else
+            ver_name="0.1.0-dev.${GITHUB_RUN_NUMBER}"
+          fi
+
+          if [[ -n "${{ github.event.inputs.version_code }}" ]]; then
+            ver_code="${{ github.event.inputs.version_code }}"
+          else
+            ver_code="${GITHUB_RUN_NUMBER}"
+          fi
+
+          echo "version_name=${ver_name}" >> "${GITHUB_OUTPUT}"
+          echo "version_code=${ver_code}" >> "${GITHUB_OUTPUT}"
+          echo "Resolved Android version: name=${ver_name}, code=${ver_code}"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK, Platform 35, and Build Tools
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager \
+            "platforms;android-${ANDROID_COMPILE_SDK}" \
+            "build-tools;${ANDROID_BUILD_TOOLS}" \
+            "ndk;${ANDROID_NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${ANDROID_NDK_VERSION}" >> "${GITHUB_ENV}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_HOME}" >> "${GITHUB_ENV}"
+
+      - name: Setup Rust toolchain (Android targets)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Install cargo-ndk
+        uses: taiki-e/install-action@cargo-ndk
+
+      - name: Verify project assets, i18n, scenes, and bridge exports
+        run: python3 tools/verify_project.py
+
+      - name: Build stripped arm64-v8a & armeabi-v7a GDExtension (.so)
+        run: ./tools/build_android_gdext.sh --release
+
+      - name: Cache Godot 4.4 headless binary & export templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot-cache
+          key: godot-${{ env.GODOT_RELEASE }}-linux-x86_64-templates
+
+      - name: Install Godot 4.4 headless binary & Android export templates
+        shell: bash
+        run: |
+          mkdir -p /tmp/godot-cache "${HOME}/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          GODOT_BIN_ZIP="/tmp/godot-cache/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          GODOT_TPL_TPZ="/tmp/godot-cache/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          BASE_URL="https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}"
+
+          if [[ ! -f "${GODOT_BIN_ZIP}" ]]; then
+            curl -fSL -o "${GODOT_BIN_ZIP}" "${BASE_URL}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          fi
+          if [[ ! -f "${GODOT_TPL_TPZ}" ]]; then
+            curl -fSL -o "${GODOT_TPL_TPZ}" "${BASE_URL}/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          fi
+
+          unzip -o -q "${GODOT_BIN_ZIP}" -d /tmp/godot-bin
+          sudo install -m 0755 "/tmp/godot-bin/Godot_v${GODOT_RELEASE}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+
+          unzip -o -q "${GODOT_TPL_TPZ}" -d /tmp/godot-templates
+          cp -r /tmp/godot-templates/templates/* "${HOME}/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+
+          # Unpack Android Gradle build source template required for AAB export
+          rm -rf android/build
+          mkdir -p android/build
+          unzip -o -q "${HOME}/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android_source.zip" -d android/build
+          printf '%s\n' "${GODOT_TEMPLATE_DIR}" > android/build/.version
+          touch android/build/.gdignore
+
+      - name: Prepare Android signing keystores (release secrets or debug fallback)
+        id: signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_USER: ${{ secrets.ANDROID_KEYSTORE_USER }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          DEBUG_KS="/tmp/libreokey-debug.keystore"
+          rm -f "${DEBUG_KS}"
+          keytool -genkeypair -v \
+            -keystore "${DEBUG_KS}" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=LibreOkey Debug,O=LibreOkey,C=TR"
+
+          echo "debug_keystore=${DEBUG_KS}" >> "${GITHUB_OUTPUT}"
+
+          if [[ -n "${ANDROID_KEYSTORE_BASE64}" && -n "${ANDROID_KEYSTORE_USER}" && -n "${ANDROID_KEYSTORE_PASSWORD}" ]]; then
+            RELEASE_KS="/tmp/libreokey-release.keystore"
+            printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${RELEASE_KS}"
+            echo "release_keystore=${RELEASE_KS}" >> "${GITHUB_OUTPUT}"
+            echo "export_flag=--export-release" >> "${GITHUB_OUTPUT}"
+            echo "signing_mode=release" >> "${GITHUB_OUTPUT}"
+            echo "Using release signing keystore from repository secrets."
+          else
+            echo "release_keystore=" >> "${GITHUB_OUTPUT}"
+            echo "export_flag=--export-debug" >> "${GITHUB_OUTPUT}"
+            echo "signing_mode=debug-fallback" >> "${GITHUB_OUTPUT}"
+            echo "Release keystore secrets not configured; falling back to debug signing."
+          fi
+
+      - name: Configure Godot headless Android SDK editor settings
+        shell: bash
+        run: |
+          mkdir -p "${HOME}/.config/godot"
+          cat > "${HOME}/.config/godot/editor_settings-4.4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/debug_keystore = "${{ steps.signing.outputs.debug_keystore }}"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Render export_presets.cfg from template
+        shell: bash
+        env:
+          ANDROID_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          ANDROID_VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          ANDROID_KEYSTORE_PATH: ${{ steps.signing.outputs.release_keystore }}
+          ANDROID_KEYSTORE_USER: ${{ secrets.ANDROID_KEYSTORE_USER }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_DEBUG_KEYSTORE_PATH: ${{ steps.signing.outputs.debug_keystore }}
+        run: ./tools/render_export_presets.sh export_presets.cfg
+
+      - name: Import Godot project resources headless
+        run: godot --headless --path . --import --quit
+
+      - name: Export Android APK & AAB
+        shell: bash
+        run: |
+          mkdir -p dist
+          godot --headless --path . "${{ steps.signing.outputs.export_flag }}" "Android APK" dist/libreokey-android.apk
+          godot --headless --path . "${{ steps.signing.outputs.export_flag }}" "Android AAB" dist/libreokey-android.aab
+
+      - name: Enforce <50 MB size budget on both APK and AAB
+        run: ./tools/check_bundle_size.sh --max-bytes "${BUNDLE_SIZE_BUDGET_BYTES}" dist/libreokey-android.apk dist/libreokey-android.aab
+
+      - name: Generate SHA-256 checksums
+        working-directory: dist
+        run: |
+          sha256sum libreokey-android.apk libreokey-android.aab > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload APK, AAB, and SHA-256 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: libreokey-android-${{ steps.version.outputs.version_name }}
+          path: |
+            dist/libreokey-android.apk
+            dist/libreokey-android.aab
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Attach APK, AAB, and SHA-256 checksums to GitHub Release (on v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/libreokey-android.apk
+            dist/libreokey-android.aab
+            dist/SHA256SUMS.txt
+          generate_release_notes: true
+
+      - name: Clean up temporary signing files
+        if: always()
+        shell: bash
+        run: rm -f /tmp/libreokey-release.keystore /tmp/libreokey-debug.keystore export_presets.cfg

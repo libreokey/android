@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Portrait 02 - Boğaz Gezgini">
+  <circle cx="64" cy="64" r="60" fill="#23374B" stroke="#3B8FD4" stroke-width="4"/>
+  <!-- Back hair -->
+  <path d="M36 56 C35 32 48 22 64 22 C80 22 93 32 92 56 L95 82 C85 88 43 88 33 82 Z" fill="#262D35"/>
+  <!-- Shoulders & warm ivory sweater + crimson scarf -->
+  <path d="M22 114 C27 91 43 85 64 85 C85 85 101 91 106 114 Z" fill="#F4EFE6"/>
+  <path d="M44 85 Q64 98 84 85 L88 94 Q64 108 40 94 Z" fill="#C2413B"/>
+  <path d="M72 92 L78 112 L68 112 L64 96 Z" fill="#A63530"/>
+  <!-- Neck & Face -->
+  <rect x="56" y="72" width="16" height="15" rx="6" fill="#DFAF8A"/>
+  <ellipse cx="64" cy="54" rx="20" ry="23" fill="#EBC09D"/>
+  <!-- Hair fringe -->
+  <path d="M43 49 C47 34 62 30 76 34 C81 36 84 42 85 49 C78 40 66 37 54 41 C49 43 45 46 43 49 Z" fill="#1E242B"/>
+  <!-- Earrings -->
+  <circle cx="43" cy="61" r="3.2" fill="#C9963A"/>
+  <circle cx="85" cy="61" r="3.2" fill="#C9963A"/>
+  <!-- Eyes & smile -->
+  <circle cx="56" cy="54" r="2.6" fill="#1E242B"/>
+  <circle cx="72" cy="54" r="2.6" fill="#1E242B"/>
+  <path d="M51 48 Q56 46 60 48" fill="none" stroke="#262D35" stroke-width="2" stroke-linecap="round"/>
+  <path d="M68 48 Q72 46 77 48" fill="none" stroke="#262D35" stroke-width="2" stroke-linecap="round"/>
+  <path d="M57 65 Q64 71 71 65" fill="none" stroke="#B05147" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

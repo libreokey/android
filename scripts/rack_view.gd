@@ -270,6 +270,7 @@ func _find_tile_slot(tile_id: int) -> Vector2i:
 
 func _on_tile_tapped(row: int, col: int, tile_id: int) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	if _multi_select_mode:
 		if _multi_selected_ids.has(tile_id):
 			_multi_selected_ids.erase(tile_id)
@@ -295,6 +296,7 @@ func _on_empty_slot_tapped(row: int, col: int) -> void:
 	if _multi_select_mode or _selected_tile_id < 0 or _selected_slot.x < 0:
 		return
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	var from_row := _selected_slot.x
 	var from_col := _selected_slot.y
 	_selected_tile_id = -1
@@ -305,11 +307,13 @@ func _on_empty_slot_tapped(row: int, col: int) -> void:
 
 func _on_slot_drop_requested(from_row: int, from_col: int, to_row: int, to_col: int) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	slot_move_requested.emit(from_row, from_col, to_row, to_col)
 
 
 func _on_tile_drag_started(tile_id: int, row: int, col: int, tile_data: Dictionary) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_selected_tile_id = tile_id
 	_selected_slot = Vector2i(row, col)
 	tile_selection_changed.emit(tile_id, tile_data)

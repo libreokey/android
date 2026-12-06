@@ -23,6 +23,8 @@ config/icon="res://assets/branding/libreokey.svg"
 ThemeManager="*res://scripts/theme_manager.gd"
 I18nManager="*res://scripts/i18n_manager.gd"
 Haptics="*res://scripts/haptics.gd"
+AudioManager="*res://scripts/audio_manager.gd"
+PortraitCatalog="*res://scripts/portrait_catalog.gd"
 
 [display]
 

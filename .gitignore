@@ -3,6 +3,7 @@
 *.translation
 export_presets.cfg
 android/build/
+dist/
 
 # Rust GDExtension
 /rust/target

@@ -58,6 +58,20 @@ theme_override_font_sizes/font_size = 14
 text = "Cihazı Aktarın"
 horizontal_alignment = 1
 
+[node name="PortraitCenter" type="CenterContainer" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox"]
+layout_mode = 2
+
+[node name="PlayerPortraitPanel" type="PanelContainer" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PortraitCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PlayerPortraitRect" type="TextureRect" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox/PortraitCenter/PlayerPortraitPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="PlayerTitleLabel" type="Label" parent="SafeAreaContainer/CenterContainer/CurtainSheet/CurtainVBox"]
 unique_name_in_owner = true
 layout_mode = 2

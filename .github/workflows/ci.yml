@@ -1,0 +1,71 @@
+name: Android CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-and-project-checks:
+    name: Rust GDExtension & Godot Project Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Check Rust formatting
+        working-directory: rust
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy (-D warnings)
+        working-directory: rust
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run Rust unit & integration tests
+        working-directory: rust
+        run: cargo test
+
+      - name: Build host release GDExtension (.so)
+        working-directory: rust
+        run: cargo build --release
+
+      - name: Ensure ffprobe is available for OGG audio validation
+        run: |
+          if ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+
+      - name: Validate shell scripts syntax
+        run: bash -n tools/*.sh
+
+      - name: Run Godot project static verifier
+        run: python3 tools/verify_project.py
+
+      - name: Smoke-test export_presets rendering & bundle size guard
+        run: |
+          tmp_cfg="$(mktemp)"
+          trap 'rm -f "${tmp_cfg}"' EXIT
+          ANDROID_VERSION_CODE=42 ANDROID_VERSION_NAME="0.1.0-ci" ./tools/render_export_presets.sh "${tmp_cfg}"
+          if grep -q "__ANDROID_" "${tmp_cfg}"; then
+            echo "error: unsubstituted template tokens remain in rendered export_presets.cfg" >&2
+            exit 1
+          fi
+          ./tools/check_bundle_size.sh --max-bytes 52428800 rust/target/release/liblibreokey_android_gdext.so

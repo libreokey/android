@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/tutorial_player.gd" id="1_tutorial_player"]
 [ext_resource type="Script" path="res://scripts/rack_view.gd" id="2_rack_view"]
 [ext_resource type="Script" path="res://scripts/spotlight_overlay.gd" id="3_spotlight_overlay"]
+[ext_resource type="PackedScene" path="res://scenes/win_celebration.tscn" id="4_win_celebration"]
 
 [node name="TutorialPlayer" type="Control"]
 layout_mode = 3
@@ -136,9 +137,23 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SeatSouthLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatSouthCard"]
+[node name="SeatSouthRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatSouthCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SeatSouthPortrait" type="TextureRect" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatSouthCard/SeatSouthRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SeatSouthLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatSouthCard/SeatSouthRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Güney"
 autowrap_mode = 3
@@ -148,9 +163,23 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SeatEastLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatEastCard"]
+[node name="SeatEastRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatEastCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SeatEastPortrait" type="TextureRect" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatEastCard/SeatEastRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SeatEastLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatEastCard/SeatEastRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Doğu"
 autowrap_mode = 3
@@ -160,9 +189,23 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SeatNorthLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatNorthCard"]
+[node name="SeatNorthRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatNorthCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SeatNorthPortrait" type="TextureRect" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatNorthCard/SeatNorthRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SeatNorthLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatNorthCard/SeatNorthRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Kuzey"
 autowrap_mode = 3
@@ -172,9 +215,23 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SeatWestLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatWestCard"]
+[node name="SeatWestRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatWestCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SeatWestPortrait" type="TextureRect" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatWestCard/SeatWestRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SeatWestLabel" type="Label" parent="SafeAreaContainer/RootVBox/SeatsStripRow/SeatWestCard/SeatWestRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Batı"
 autowrap_mode = 3
@@ -331,79 +388,5 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("3_spotlight_overlay")
 
-[node name="CompletionOverlay" type="ColorRect" parent="."]
+[node name="WinCelebration" parent="." instance=ExtResource("4_win_celebration")]
 unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.06, 0.08, 0.1, 0.84)
-
-[node name="CompletionCenter" type="CenterContainer" parent="CompletionOverlay"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="CompletionSheet" type="PanelContainer" parent="CompletionOverlay/CompletionCenter"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(460, 0)
-layout_mode = 2
-
-[node name="CompletionVBox" type="VBoxContainer" parent="CompletionOverlay/CompletionCenter/CompletionSheet"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="CompletionTitleLabel" type="Label" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.27451, 0.639216, 0.478431, 1)
-theme_override_font_sizes/font_size = 22
-text = "Ders Tamamlandı!"
-horizontal_alignment = 1
-
-[node name="CompletionSummaryLabel" type="Label" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = ""
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="CompletionStatsLabel" type="Label" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
-theme_override_font_sizes/font_size = 13
-text = ""
-horizontal_alignment = 1
-
-[node name="CompletionButtonsRow" type="HBoxContainer" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="CompletionNextButton" type="Button" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox/CompletionButtonsRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Sonraki Ders"
-
-[node name="CompletionReplayButton" type="Button" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox/CompletionButtonsRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(124, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Tekrar Oyna"
-
-[node name="CompletionMenuButton" type="Button" parent="CompletionOverlay/CompletionCenter/CompletionSheet/CompletionVBox/CompletionButtonsRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(136, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Ders Listesi"

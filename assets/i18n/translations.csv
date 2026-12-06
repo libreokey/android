@@ -7,6 +7,8 @@ ui.lang_en,EN,EN
 ui.colorblind_mode,Renk Körlüğü Modu,Colorblind Mode
 ui.colorblind_on,Yüksek Kontrast + Semboller Açık,High Contrast + Symbols On
 ui.colorblind_off,Yumuşatılmış Göz Yormayan Palet,Softened Eye-Friendly Palette
+ui.sfx_on,Ses: Açık,SFX: On
+ui.sfx_off,Ses: Kapalı,SFX: Muted
 ui.tile_preview_title,Taş Paleti ve Masa Önizlemesi,Tile Palette & Table Preview
 ui.tile_preview_hint,Mat keçe masa üzerinde fildişi taş okunabilirliği,Ivory tile legibility on matte felt table
 ui.indicator_demo_label,Gösterge -> Okey Çözümleme,Indicator -> Okey Resolution
@@ -37,6 +39,17 @@ variant.okey101.description,21/22 taş ve 101 puan el açma barajlı stratejik O
 ai.difficulty.easy,Kolay,Easy
 ai.difficulty.medium,Orta,Medium
 ai.difficulty.hard,Zor,Hard
+portrait.picker_title,Oyuncu Portresi (CC0),Player Portrait (CC0)
+portrait.picker_hint,Masadaki avatarınızı seçin • Yapay zeka koltuklarına farklı portreler atanır,Pick your table avatar • Distinct portraits are assigned to AI seats
+portrait.selected_label,Seçili: %s,Selected: %s
+portrait.portrait_01,Kıraathane Ustası,Tea-House Master
+portrait.portrait_02,Boğaz Gezgini,Bosphorus Traveler
+portrait.portrait_03,Stratejist,The Strategist
+portrait.portrait_04,Çifte Ustası,Pairs Specialist
+portrait.portrait_05,Genç Çırak,Young Challenger
+portrait.portrait_06,Bilge Dede,Wise Elder
+portrait.portrait_07,Kaptan,The Captain
+portrait.portrait_08,Okey Yıldızı,Okey Star
 lobby.launch_title,Mobil Oyun Masası,Mobile Game Table
 lobby.launch_hint,Hesapsız • İpucu Al & 101 Hamle Koruyucusu,No Account Needed • Get Hint & 101 Move Guard
 lobby.single_player_title,Tek Oyunculu (Çevrimdışı Yapay Zeka),Single Player (Offline AI)
@@ -76,6 +89,7 @@ hotseat.seat.ai,AI Bot,AI Bot
 hotseat.seat.name_placeholder,Oyuncu adı,Player name
 hotseat.seat.pin_placeholder,İsteğe bağlı PIN (4–6 rakam),Optional PIN (4–6 digits)
 hotseat.seat.clear_pin,Temizle,Clear
+hotseat.seat.portrait_tap,Portre değiştir,Change portrait
 hotseat.curtain.pass_device,CİHAZI DEVRET — GİZLİLİK PERDESİ,PASS DEVICE — PRIVACY CURTAIN
 hotseat.curtain.player_turn,Sıra: %s (%s),Turn: %s (%s)
 hotseat.curtain.privacy_note,Diğer oyuncuların taşları gizlendi. Sadece sıradaki oyuncu ekranı açsın.,Other players' racks are hidden. Only the next player should unlock the screen.
@@ -147,6 +161,22 @@ table.round_end.title,El Tamamlandı,Round Finished
 table.round_end.winner,Kazanan,Winner
 table.round_end.draw,Deste tükendi — El berabere bitti,Stock exhausted — Round ended in a draw
 table.round_end.generic,El sonuçlandı,Round completed
+win.title,Tebrikler! El Kazanıldı,Congratulations! Round Won
+win.draw_title,El Berabere Bitti,Round Ended in a Draw
+win.play_again,Tekrar Oyna,Play Again
+win.main_menu,Ana Menü,Main Menu
+win.winner_badge,Kazanan: %s,Winner: %s
+win.team_winner,Kazanan Takım: %s,Winning Team: %s
+win.badge.normal,Normal Bitiş,Standard Finish
+win.badge.pairs_2x,Çifte 2x,Pairs 2x
+win.badge.okey_2x,Okey Atarak 2x,Okey Finish 2x
+win.badge.pairs_okey_4x,Çifte + Okey 4x,Pairs + Okey 4x
+win.badge.elden_2x,Elden Bitme 2x,Elden Finish 2x
+win.badge.elden_okey_4x,Elden + Okey 4x,Elden + Okey 4x
+win.badge.elden_pairs_4x,Elden + Çifte 4x,Elden + Pairs 4x
+win.badge.okey_pairs_4x,Okey + Çifte 4x,Okey + Pairs 4x
+win.badge.elden_okey_pairs_8x,Elden + Çifte + Okey 8x,Elden + Pairs + Okey 8x
+win.badge.tutorial_done,Öğretici Tamamlandı,Tutorial Completed
 guard.warn.title,101 Hamle Koruyucusu (+101 Ceza Riski),101 Move Guard (+101 Penalty Risk)
 guard.warn.body_playable,"Bu taş işler taş! Atarsanız +%d ceza puanı alırsınız. Masada işlenebileceği el(ler): %s","This tile is playable (işler taş)! Discarding it incurs +%d penalty points. Valid table meld(s): %s"
 guard.warn.body_okey,"Bu taş elin gerçek Okey taşı! Bitmeden atarsanız +%d ceza puanı alırsınız.","This tile is a real Okey wildcard! Discarding it without winning incurs +%d penalty points."
@@ -166,6 +196,8 @@ settings.guard_warn,Uyar (Varsayılan),Warn (Default)
 settings.guard_block,Engelle,Block
 settings.guard_off,Kapalı,Off
 settings.haptics,Titreşim (Haptic),Haptic Feedback
+settings.sfx,Ses Efektleri (SFX),Sound Effects (SFX)
+settings.sfx_volume,Ses Düzeyi: %d%%,SFX Volume: %d%%
 settings.close,Kapat,Close
 tutorial.tier.basic,Temel,Basic
 tutorial.tier.advanced,İleri Seviye,Advanced

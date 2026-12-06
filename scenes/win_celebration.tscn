@@ -1,0 +1,177 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/win_celebration.gd" id="1_win_celebration"]
+
+[node name="WinCelebration" type="CanvasLayer"]
+layer = 20
+visible = false
+script = ExtResource("1_win_celebration")
+
+[node name="OverlayRoot" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Backdrop" type="ColorRect" parent="OverlayRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0509804, 0.0666667, 0.0862745, 0.84)
+
+[node name="ShimmerLayer" type="Control" parent="OverlayRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ConfettiLeft" type="CPUParticles2D" parent="OverlayRoot"]
+unique_name_in_owner = true
+position = Vector2(180, 180)
+emitting = false
+amount = 34
+lifetime = 2.4
+one_shot = true
+explosiveness = 0.78
+
+[node name="ConfettiRight" type="CPUParticles2D" parent="OverlayRoot"]
+unique_name_in_owner = true
+position = Vector2(1100, 180)
+emitting = false
+amount = 34
+lifetime = 2.4
+one_shot = true
+explosiveness = 0.78
+
+[node name="SafeAreaContainer" type="MarginContainer" parent="OverlayRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="CenterContainer" type="CenterContainer" parent="OverlayRoot/SafeAreaContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="CelebrationCard" type="PanelContainer" parent="OverlayRoot/SafeAreaContainer/CenterContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+
+[node name="CardVBox" type="VBoxContainer" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="BadgeCenter" type="CenterContainer" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox"]
+layout_mode = 2
+
+[node name="MultiplierBadgePanel" type="PanelContainer" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox/BadgeCenter"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="MultiplierBadgeLabel" type="Label" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox/BadgeCenter/MultiplierBadgePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.952941, 0.796078, 0.407843, 1)
+theme_override_font_sizes/font_size = 15
+text = "★ Çifte 2x ★"
+horizontal_alignment = 1
+
+[node name="TitleLabel" type="Label" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.952941, 0.796078, 0.407843, 1)
+theme_override_font_sizes/font_size = 24
+text = "Tebrikler!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="WinnerRow" type="HBoxContainer" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="WinnerPortraitPanel" type="PanelContainer" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox/WinnerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WinnerPortraitRect" type="TextureRect" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox/WinnerRow/WinnerPortraitPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WinnerInfoVBox" type="VBoxContainer" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox/WinnerRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="WinnerNameLabel" type="Label" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox/WinnerRow/WinnerInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Güney"
+
+[node name="WinnerSubtitleLabel" type="Label" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox/WinnerRow/WinnerInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+
+[node name="ScoreSummaryLabel" type="Label" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ButtonsRow" type="HBoxContainer" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="NextActionButton" type="Button" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox/ButtonsRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(140, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Sonraki Ders"
+
+[node name="PlayAgainButton" type="Button" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox/ButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Tekrar Oyna"
+
+[node name="MainMenuButton" type="Button" parent="OverlayRoot/SafeAreaContainer/CenterContainer/CelebrationCard/CardVBox/ButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ana Menü"

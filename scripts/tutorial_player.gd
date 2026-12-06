@@ -5,9 +5,11 @@ extends Control
 ##
 ## Features:
 ## - Safe-area-aware mobile 2D felt table with >=48dp touch controls and mis-tap protection.
+## - Distinct CC0 portraits on all 4 seats via `PortraitCatalog`.
 ## - Pulsing SpotlightOverlay highlighting all 8 `SpotlightTarget` variants with localized
 ##   "Şimdi buna dokun / Tap here now" callouts.
-## - Haptic feedback on selection, step advance, wrong move, and lesson completion.
+## - Haptic feedback and tactile Ogg Vorbis SFX (`AudioManager`) on selection, step advance,
+##   wrong move, and lesson completion (`WinCelebration`).
 ## - Local completion persistence in `user://tutorial_progress.cfg`.
 
 const TUTORIAL_MENU_SCENE_PATH := "res://scenes/tutorial_menu.tscn"
@@ -40,12 +42,16 @@ const ORDERED_TUTORIAL_IDS := [
 @onready var feedback_label: Label = %FeedbackLabel
 
 @onready var seat_south_card: PanelContainer = %SeatSouthCard
+@onready var seat_south_portrait: TextureRect = %SeatSouthPortrait
 @onready var seat_south_label: Label = %SeatSouthLabel
 @onready var seat_east_card: PanelContainer = %SeatEastCard
+@onready var seat_east_portrait: TextureRect = %SeatEastPortrait
 @onready var seat_east_label: Label = %SeatEastLabel
 @onready var seat_north_card: PanelContainer = %SeatNorthCard
+@onready var seat_north_portrait: TextureRect = %SeatNorthPortrait
 @onready var seat_north_label: Label = %SeatNorthLabel
 @onready var seat_west_card: PanelContainer = %SeatWestCard
+@onready var seat_west_portrait: TextureRect = %SeatWestPortrait
 @onready var seat_west_label: Label = %SeatWestLabel
 
 @onready var indicator_card: PanelContainer = %IndicatorCard
@@ -68,15 +74,7 @@ const ORDERED_TUTORIAL_IDS := [
 
 @onready var rack_view: RackView = %RackView
 @onready var spotlight_overlay: SpotlightOverlay = %SpotlightOverlay
-
-@onready var completion_overlay: ColorRect = %CompletionOverlay
-@onready var completion_sheet: PanelContainer = %CompletionSheet
-@onready var completion_title_label: Label = %CompletionTitleLabel
-@onready var completion_summary_label: Label = %CompletionSummaryLabel
-@onready var completion_stats_label: Label = %CompletionStatsLabel
-@onready var completion_next_button: Button = %CompletionNextButton
-@onready var completion_replay_button: Button = %CompletionReplayButton
-@onready var completion_menu_button: Button = %CompletionMenuButton
+@onready var win_celebration: WinCelebration = %WinCelebration
 
 var _bridge: Object = null
 var _tutorial_id: String = "classic_basics"
@@ -86,6 +84,9 @@ var _current_step: Dictionary = {}
 var _table_snapshot: Dictionary = {}
 var _active_spotlight: Dictionary = {}
 var _meld_buttons: Dictionary = {}
+var _seat_portraits: Dictionary = {}
+var _last_completion_outcome: Dictionary = {}
+var _last_submitted_action_kind: String = ""
 
 var _selected_tile_id: int = -1
 var _selected_tile_data: Dictionary = {}
@@ -94,6 +95,7 @@ var _staged_groups: Array = []
 
 func _ready() -> void:
 	_read_tutorial_meta()
+	_seat_portraits = PortraitCatalog.assign_table_portraits()
 	_init_bridge()
 	_apply_styles()
 	_apply_safe_area()
@@ -116,6 +118,12 @@ func _read_tutorial_meta() -> void:
 			_tutorial_id = meta_val
 
 
+func _seat_portrait_id(seat_key: String) -> String:
+	if _seat_portraits.has(seat_key):
+		return PortraitCatalog.normalize_portrait_id(str(_seat_portraits[seat_key]))
+	return PortraitCatalog.get_player_portrait()
+
+
 func _init_bridge() -> void:
 	if ClassDB.class_exists(&"LibreOkeyBridge"):
 		_bridge = ClassDB.instantiate(&"LibreOkeyBridge")
@@ -123,7 +131,6 @@ func _init_bridge() -> void:
 
 func _apply_styles() -> void:
 	instruction_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_WARN))
-	completion_sheet.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_OK))
 
 
 func _apply_safe_area() -> void:
@@ -145,9 +152,6 @@ func _apply_touch_minimums() -> void:
 		open_pairs_button,
 		lay_off_button,
 		confirm_discard_button,
-		completion_next_button,
-		completion_replay_button,
-		completion_menu_button,
 	]
 	for ctrl: Control in controls:
 		ThemeManager.apply_min_touch_size(ctrl)
@@ -172,9 +176,9 @@ func _connect_signals() -> void:
 	rack_view.tile_selection_changed.connect(_on_rack_selection_changed)
 	rack_view.multi_selection_changed.connect(_on_rack_multi_selection_changed)
 
-	completion_next_button.pressed.connect(_on_next_tutorial_pressed)
-	completion_replay_button.pressed.connect(_on_reset_pressed)
-	completion_menu_button.pressed.connect(_on_back_to_menu_pressed)
+	win_celebration.next_action_requested.connect(_on_next_tutorial_pressed)
+	win_celebration.play_again_requested.connect(_on_reset_pressed)
+	win_celebration.main_menu_requested.connect(_on_back_to_menu_pressed)
 
 	I18nManager.locale_changed.connect(_on_locale_changed)
 	ThemeManager.theme_changed.connect(_on_theme_changed)
@@ -182,7 +186,9 @@ func _connect_signals() -> void:
 
 func _start_tutorial() -> void:
 	_clear_selection_state()
-	completion_overlay.visible = false
+	_last_completion_outcome = {}
+	_last_submitted_action_kind = ""
+	win_celebration.hide_celebration()
 	_set_feedback("", ThemeManager.ACCENT_INFO)
 
 	if _bridge == null:
@@ -223,6 +229,7 @@ func _handle_step_outcome(outcome: Dictionary) -> void:
 	match kind:
 		"wrong_move":
 			Haptics.pulse_guard_warning()
+			AudioManager.play_guard_warn()
 			var fb := str(outcome.get("feedback_en" if is_en else "feedback_tr", ""))
 			_set_feedback(fb, ThemeManager.ACCENT_ERROR)
 			var sp: Variant = outcome.get("spotlight", null)
@@ -230,14 +237,28 @@ func _handle_step_outcome(outcome: Dictionary) -> void:
 				_active_spotlight = sp
 		"advanced":
 			Haptics.pulse_discard_confirm()
+			_play_step_advance_sfx(_last_submitted_action_kind)
 			_clear_selection_state()
 			_set_feedback(tr("tutorial.player.step_correct"), ThemeManager.ACCENT_OK)
 			_auto_configure_step_selection_mode()
 		"completed":
-			Haptics.pulse_celebration()
 			_clear_selection_state()
 			_save_completion(_tutorial_id, outcome)
-			_show_completion_overlay(outcome)
+			_show_completion_overlay(outcome, true)
+
+
+func _play_step_advance_sfx(action_kind: String) -> void:
+	match action_kind:
+		"draw_from_stock", "draw_from_discard":
+			AudioManager.play_draw()
+		"discard":
+			AudioManager.play_discard()
+		"declare_indicator":
+			AudioManager.play_indicator_declare()
+		"open_series", "open_pairs", "lay_off", "finish_round":
+			AudioManager.play_meld_open()
+		_:
+			AudioManager.play_select()
 
 
 func _auto_configure_step_selection_mode() -> void:
@@ -284,11 +305,6 @@ func _refresh_translations() -> void:
 	open_pairs_button.text = tr("table.open_pairs")
 	lay_off_button.text = tr("table.lay_off")
 
-	completion_title_label.text = tr("tutorial.player.completed_title")
-	completion_next_button.text = tr("tutorial.player.next_lesson")
-	completion_replay_button.text = tr("tutorial.menu.replay")
-	completion_menu_button.text = tr("tutorial.player.back_menu")
-
 
 func _refresh_instruction_banner() -> void:
 	var is_en := I18nManager.get_locale() == "en"
@@ -319,10 +335,10 @@ func _refresh_seats_strip() -> void:
 	var is_101 := str(_table_snapshot.get("variant_id", "classic")) == "okey101"
 
 	var map := {
-		"south": [seat_south_card, seat_south_label],
-		"east": [seat_east_card, seat_east_label],
-		"north": [seat_north_card, seat_north_label],
-		"west": [seat_west_card, seat_west_label],
+		"south": [seat_south_card, seat_south_label, seat_south_portrait],
+		"east": [seat_east_card, seat_east_label, seat_east_portrait],
+		"north": [seat_north_card, seat_north_label, seat_north_portrait],
+		"west": [seat_west_card, seat_west_label, seat_west_portrait],
 	}
 
 	for entry: Variant in summaries:
@@ -333,8 +349,13 @@ func _refresh_seats_strip() -> void:
 			continue
 		var card: PanelContainer = map[seat_key][0]
 		var lbl: Label = map[seat_key][1]
+		var portrait_rect: TextureRect = map[seat_key][2]
 		var is_active := seat_key == current_turn
 		var is_partner := is_partnership and seat_key == "north"
+
+		var pid := _seat_portrait_id(seat_key)
+		portrait_rect.texture = PortraitCatalog.get_portrait_texture(pid)
+		portrait_rect.tooltip_text = PortraitCatalog.get_portrait_name(pid)
 
 		var header := tr("seat." + seat_key)
 		if is_partner:
@@ -646,12 +667,15 @@ func _action_control_for(action_id: String) -> Control:
 func _submit_tutorial_action(action_dict: Dictionary) -> void:
 	if _bridge == null:
 		return
+	var inner: Variant = action_dict.get("action", {})
+	_last_submitted_action_kind = str(inner.get("action", "")) if inner is Dictionary else ""
 	var raw := str(_bridge.call("submit_tutorial_action_json", JSON.stringify(action_dict)))
 	var parsed: Variant = JSON.parse_string(raw)
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		_apply_tutorial_payload(parsed)
 	else:
 		Haptics.pulse_guard_warning()
+		AudioManager.play_guard_warn()
 		var err := str(parsed.get("error", tr("table.banner.invalid_response"))) if parsed is Dictionary else raw
 		_set_feedback(err, ThemeManager.ACCENT_ERROR)
 
@@ -692,6 +716,7 @@ func _on_finish_round_pressed() -> void:
 
 func _on_meld_select_toggled(pressed: bool) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_staged_groups.clear()
 	rack_view.set_multi_select_mode(pressed)
 	_refresh_action_bar()
@@ -703,6 +728,7 @@ func _on_stage_group_pressed() -> void:
 	if ids.size() < 2:
 		return
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_staged_groups.append(ids)
 	rack_view.clear_selection()
 	_set_feedback(tr("table.banner.group_staged") % _staged_groups.size(), ThemeManager.ACCENT_INFO)
@@ -786,6 +812,7 @@ func _on_meld_card_pressed(meld_id: int) -> void:
 		# If learner tapped the spotlighted meld card before selecting a rack tile, guide them!
 		_set_feedback(tr("tutorial.player.select_tile_for_meld"), ThemeManager.ACCENT_WARN)
 		Haptics.pulse_guard_warning()
+		AudioManager.play_guard_warn()
 		return
 	_submit_tutorial_action({
 		"variant": "okey101",
@@ -860,6 +887,7 @@ func _on_hint_pressed() -> void:
 	if _bridge == null:
 		return
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	var raw := str(_bridge.call("request_tutorial_hint_json"))
 	var parsed: Variant = JSON.parse_string(raw)
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
@@ -883,8 +911,11 @@ func _on_reset_pressed() -> void:
 	if _bridge == null:
 		return
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_clear_selection_state()
-	completion_overlay.visible = false
+	_last_completion_outcome = {}
+	_last_submitted_action_kind = ""
+	win_celebration.hide_celebration()
 	_set_feedback("", ThemeManager.ACCENT_INFO)
 	var raw := str(_bridge.call("reset_tutorial_json"))
 	var parsed: Variant = JSON.parse_string(raw)
@@ -894,6 +925,7 @@ func _on_reset_pressed() -> void:
 
 func _on_next_tutorial_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	var next_id := _next_tutorial_id(_tutorial_id)
 	if next_id.is_empty():
 		get_tree().change_scene_to_file(TUTORIAL_MENU_SCENE_PATH)
@@ -913,11 +945,14 @@ func _next_tutorial_id(current_id: String) -> String:
 
 func _on_back_to_menu_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	get_tree().change_scene_to_file(TUTORIAL_MENU_SCENE_PATH)
 
 
 func _on_locale_changed(_locale: String) -> void:
 	_refresh_all()
+	if not _last_completion_outcome.is_empty() and win_celebration.visible:
+		_show_completion_overlay(_last_completion_outcome, false)
 
 
 func _on_theme_changed(_enabled: bool) -> void:
@@ -926,18 +961,31 @@ func _on_theme_changed(_enabled: bool) -> void:
 	_refresh_melds_panel()
 
 
-func _show_completion_overlay(outcome: Dictionary) -> void:
+func _show_completion_overlay(outcome: Dictionary, trigger_effects: bool = true) -> void:
+	_last_completion_outcome = outcome.duplicate(true)
 	var is_en := I18nManager.get_locale() == "en"
-	completion_summary_label.text = str(outcome.get("summary_en" if is_en else "summary_tr", tr("tutorial.player.completed_banner")))
-	completion_stats_label.text = tr("tutorial.player.stats_summary") % [
+	var lesson_title := str(_descriptor.get("title_en" if is_en else "title_tr", _tutorial_id))
+	var summary_text := str(outcome.get("summary_en" if is_en else "summary_tr", tr("tutorial.player.completed_banner")))
+	var stats_text := tr("tutorial.player.stats_summary") % [
 		int(outcome.get("total_steps", 0)),
 		int(outcome.get("mistakes_made", 0)),
 		int(outcome.get("hints_used", 0)),
 	]
 	var has_next := not _next_tutorial_id(_tutorial_id).is_empty()
-	completion_next_button.visible = has_next
+	var payload := {
+		"is_win": true,
+		"title_text": tr("tutorial.player.completed_title"),
+		"multiplier_badge": tr("win.badge.tutorial_done"),
+		"winner_name": lesson_title,
+		"winner_portrait_id": PortraitCatalog.get_player_portrait(),
+		"subtitle_text": stats_text,
+		"summary_text": summary_text,
+		"next_button_text": tr("tutorial.player.next_lesson") if has_next else "",
+		"play_again_text": tr("tutorial.menu.replay"),
+		"main_menu_text": tr("tutorial.player.back_menu"),
+	}
 	spotlight_overlay.clear_spotlight()
-	completion_overlay.visible = true
+	win_celebration.show_celebration(payload, trigger_effects)
 
 
 func _save_completion(tutorial_id: String, outcome: Dictionary) -> void:

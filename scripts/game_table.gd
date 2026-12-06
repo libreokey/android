@@ -11,6 +11,8 @@ extends Control
 ## - 101 Move Guard (`warn`, `block`, `off`) with visual risk badges, confirmation sheet,
 ##   and valid target meld highlighting.
 ## - Full-screen opaque PIN privacy curtain (`HotseatCurtain`) between Hotseat human turns.
+## - Distinct CC0 portraits on all 4 seats, tactile Ogg Vorbis SFX (`AudioManager`), and
+##   2D confetti + warm gold shimmer round-win celebration (`WinCelebration`).
 
 const SETTINGS_PATH := "user://settings.cfg"
 const SECTION_CONTROLS := "controls"
@@ -38,12 +40,16 @@ const AI_TURN_DELAY_SEC := 0.42
 @onready var new_round_button: Button = %NewRoundButton
 
 @onready var seat_south_card: PanelContainer = %SeatSouthCard
+@onready var seat_south_portrait: TextureRect = %SeatSouthPortrait
 @onready var seat_south_label: Label = %SeatSouthLabel
 @onready var seat_east_card: PanelContainer = %SeatEastCard
+@onready var seat_east_portrait: TextureRect = %SeatEastPortrait
 @onready var seat_east_label: Label = %SeatEastLabel
 @onready var seat_north_card: PanelContainer = %SeatNorthCard
+@onready var seat_north_portrait: TextureRect = %SeatNorthPortrait
 @onready var seat_north_label: Label = %SeatNorthLabel
 @onready var seat_west_card: PanelContainer = %SeatWestCard
+@onready var seat_west_portrait: TextureRect = %SeatWestPortrait
 @onready var seat_west_label: Label = %SeatWestLabel
 
 @onready var indicator_label: Label = %IndicatorLabel
@@ -93,19 +99,16 @@ const AI_TURN_DELAY_SEC := 0.42
 @onready var guard_block_button: Button = %GuardBlockButton
 @onready var guard_off_button: Button = %GuardOffButton
 @onready var haptics_toggle: CheckButton = %HapticsToggle
+@onready var sfx_toggle: CheckButton = %SfxToggle
 @onready var colorblind_toggle: CheckButton = %ColorblindToggle
+@onready var sfx_volume_label: Label = %SfxVolumeLabel
+@onready var sfx_volume_slider: HSlider = %SfxVolumeSlider
 @onready var lang_tr_button: Button = %LangTrButton
 @onready var lang_en_button: Button = %LangEnButton
 @onready var settings_close_button: Button = %SettingsCloseButton
 
-@onready var round_end_overlay: ColorRect = %RoundEndOverlay
-@onready var round_end_sheet: PanelContainer = %RoundEndSheet
-@onready var round_end_title_label: Label = %RoundEndTitleLabel
-@onready var round_end_details_label: Label = %RoundEndDetailsLabel
-@onready var round_end_new_button: Button = %RoundEndNewButton
-@onready var round_end_lobby_button: Button = %RoundEndLobbyButton
-
 @onready var hotseat_curtain: HotseatCurtain = %HotseatCurtain
+@onready var win_celebration: WinCelebration = %WinCelebration
 
 var _bridge: Object = null
 var _session_mode: String = "single_player"
@@ -115,6 +118,7 @@ var _folding_mode: String = "non_folding"
 var _ai_difficulty: String = "medium"
 var _seed: int = 42
 var _hotseat_config: Dictionary = {}
+var _seat_portraits: Dictionary = {}
 
 var _discard_mode: String = DISCARD_MODE_SELECT_CONFIRM
 var _guard_mode: String = GUARD_MODE_WARN
@@ -128,6 +132,7 @@ var _pending_guard_tile_id: int = -1
 var _pending_guard_report: Dictionary = {}
 var _last_hint_payload: Dictionary = {}
 var _ai_turn_timer: Timer = null
+var _celebration_shown_for_round: bool = false
 
 
 func _ready() -> void:
@@ -162,6 +167,7 @@ func _init_ai_timer() -> void:
 
 
 func _read_launch_config() -> void:
+	var custom_portraits: Dictionary = {}
 	if get_tree() != null and get_tree().has_meta(LAUNCH_META_KEY):
 		var cfg: Variant = get_tree().get_meta(LAUNCH_META_KEY)
 		if cfg is Dictionary:
@@ -173,13 +179,22 @@ func _read_launch_config() -> void:
 			_seed = int(cfg.get("seed", _seed))
 			var hs: Variant = cfg.get("hotseat_config", {})
 			_hotseat_config = hs.duplicate(true) if hs is Dictionary else {}
+			var sp: Variant = cfg.get("seat_portraits", {})
+			if sp is Dictionary:
+				custom_portraits = sp.duplicate(true)
+	_seat_portraits = PortraitCatalog.assign_table_portraits(custom_portraits)
+
+
+func _seat_portrait_id(seat_key: String) -> String:
+	if _seat_portraits.has(seat_key):
+		return PortraitCatalog.normalize_portrait_id(str(_seat_portraits[seat_key]))
+	return PortraitCatalog.get_player_portrait()
 
 
 func _apply_styles() -> void:
 	hint_banner_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_WARN))
 	guard_sheet.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_ERROR))
 	settings_sheet.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.UI_SURFACE_ELEVATED))
-	round_end_sheet.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_OK))
 
 
 func _apply_safe_area() -> void:
@@ -214,12 +229,12 @@ func _apply_touch_target_minimums() -> void:
 		guard_block_button,
 		guard_off_button,
 		haptics_toggle,
+		sfx_toggle,
 		colorblind_toggle,
+		sfx_volume_slider,
 		lang_tr_button,
 		lang_en_button,
 		settings_close_button,
-		round_end_new_button,
-		round_end_lobby_button,
 	]
 	for control: Control in buttons:
 		ThemeManager.apply_min_touch_size(control)
@@ -265,20 +280,34 @@ func _connect_signals() -> void:
 	guard_warn_button.pressed.connect(func() -> void: _set_guard_mode(GUARD_MODE_WARN))
 	guard_block_button.pressed.connect(func() -> void: _set_guard_mode(GUARD_MODE_BLOCK))
 	guard_off_button.pressed.connect(func() -> void: _set_guard_mode(GUARD_MODE_OFF))
-	haptics_toggle.toggled.connect(func(pressed: bool) -> void: Haptics.set_enabled(pressed))
-	colorblind_toggle.toggled.connect(func(pressed: bool) -> void: ThemeManager.set_colorblind_mode(pressed))
-	lang_tr_button.pressed.connect(func() -> void: I18nManager.set_locale("tr"))
-	lang_en_button.pressed.connect(func() -> void: I18nManager.set_locale("en"))
+	haptics_toggle.toggled.connect(func(pressed: bool) -> void:
+		AudioManager.play_select()
+		Haptics.set_enabled(pressed)
+	)
+	sfx_toggle.toggled.connect(_on_sfx_toggled)
+	sfx_volume_slider.value_changed.connect(_on_sfx_volume_changed)
+	colorblind_toggle.toggled.connect(func(pressed: bool) -> void:
+		AudioManager.play_select()
+		ThemeManager.set_colorblind_mode(pressed)
+	)
+	lang_tr_button.pressed.connect(func() -> void:
+		AudioManager.play_select()
+		I18nManager.set_locale("tr")
+	)
+	lang_en_button.pressed.connect(func() -> void:
+		AudioManager.play_select()
+		I18nManager.set_locale("en")
+	)
 	settings_close_button.pressed.connect(_on_close_settings_pressed)
 
-	round_end_new_button.pressed.connect(_on_new_round_pressed)
-	round_end_lobby_button.pressed.connect(_on_back_to_lobby_pressed)
-
 	hotseat_curtain.unlock_requested.connect(_on_hotseat_unlock_requested)
+	win_celebration.play_again_requested.connect(_on_new_round_pressed)
+	win_celebration.main_menu_requested.connect(_on_back_to_lobby_pressed)
 
 	I18nManager.locale_changed.connect(_on_locale_changed)
 	ThemeManager.theme_changed.connect(_on_theme_changed)
 	Haptics.haptics_changed.connect(_on_haptics_changed)
+	AudioManager.audio_settings_changed.connect(_on_audio_settings_changed)
 
 
 func _start_session() -> void:
@@ -286,7 +315,8 @@ func _start_session() -> void:
 		_ai_turn_timer.stop()
 	_clear_turn_transient_state()
 	_clear_hint_state()
-	round_end_overlay.visible = false
+	_celebration_shown_for_round = false
+	win_celebration.hide_celebration()
 	guard_modal_overlay.visible = false
 	hotseat_curtain.hide_curtain()
 
@@ -337,7 +367,7 @@ func _apply_snapshot(snapshot: Dictionary) -> void:
 	_refresh_melds_panel()
 	_refresh_rack()
 	_refresh_action_bar()
-	_refresh_round_end_overlay()
+	_refresh_round_end_overlay(true)
 	_refresh_curtain_and_ai_turn()
 
 
@@ -359,7 +389,7 @@ func _refresh_curtain_and_ai_turn() -> void:
 		var seat_key := str(_snapshot.get("current_turn", "south"))
 		var seat_name := str(_snapshot.get("current_seat_name", tr("seat." + seat_key)))
 		var has_pin := bool(_snapshot.get("current_seat_has_pin", false))
-		hotseat_curtain.show_for_seat(seat_key, seat_name, has_pin)
+		hotseat_curtain.show_for_seat(seat_key, seat_name, has_pin, _seat_portrait_id(seat_key))
 		return
 
 	hotseat_curtain.hide_curtain()
@@ -389,15 +419,32 @@ func _on_ai_turn_timer_timeout() -> void:
 		var seat_key := str(parsed.get("seat", "east"))
 		var seat_name := _seat_display_name(seat_key)
 		var action_var: Variant = parsed.get("action", {})
-		var narration := _format_ai_action_banner(seat_name, action_var if action_var is Dictionary else {})
+		var action_dict: Dictionary = action_var if action_var is Dictionary else {}
+		var narration := _format_ai_action_banner(seat_name, action_dict)
+		var finished_now := bool(next_snap.get("is_finished", false))
+		if not finished_now:
+			_play_ai_action_sfx(action_dict)
 		_clear_hint_state()
 		_apply_snapshot(next_snap)
-		if bool(next_snap.get("is_finished", false)):
-			Haptics.pulse_celebration()
 		if not narration.is_empty():
 			_set_banner(narration, ThemeManager.ACCENT_INFO)
 	else:
 		_handle_bridge_error(parsed)
+
+
+func _play_ai_action_sfx(suggested: Dictionary) -> void:
+	var inner: Variant = suggested.get("action", {})
+	if not (inner is Dictionary):
+		return
+	match str(inner.get("action", "")):
+		"draw_from_stock", "draw_from_discard":
+			AudioManager.play_draw()
+		"discard":
+			AudioManager.play_discard()
+		"declare_indicator":
+			AudioManager.play_indicator_declare()
+		"open_series", "open_pairs", "lay_off":
+			AudioManager.play_meld_open()
 
 
 func _seat_display_name(seat_key: String) -> String:
@@ -442,6 +489,7 @@ func _on_hotseat_unlock_requested(seat: String, pin: String) -> void:
 	var parsed: Variant = JSON.parse_string(raw)
 	if parsed is Dictionary and bool(parsed.get("ok", false)) and bool(parsed.get("verified", false)):
 		Haptics.pulse_discard_confirm()
+		AudioManager.play_select()
 		hotseat_curtain.hide_curtain()
 		var unlocked_snap: Dictionary = parsed.get("snapshot", {})
 		_clear_turn_transient_state()
@@ -503,14 +551,11 @@ func _refresh_translations() -> void:
 	guard_block_button.text = tr("settings.guard_block")
 	guard_off_button.text = tr("settings.guard_off")
 	haptics_toggle.text = tr("settings.haptics")
+	sfx_toggle.text = tr("settings.sfx")
 	colorblind_toggle.text = tr("ui.colorblind_mode")
 	lang_tr_button.text = tr("ui.lang_tr")
 	lang_en_button.text = tr("ui.lang_en")
 	settings_close_button.text = tr("settings.close")
-
-	round_end_title_label.text = tr("table.round_end.title")
-	round_end_new_button.text = tr("table.new_round")
-	round_end_lobby_button.text = tr("table.back_lobby")
 
 	_sync_settings_controls()
 	_refresh_hint_banner_text()
@@ -572,10 +617,10 @@ func _refresh_seats_strip() -> void:
 	var is_101 := str(_snapshot.get("variant_id", "classic")) == "okey101"
 
 	var map := {
-		"south": [seat_south_card, seat_south_label],
-		"east": [seat_east_card, seat_east_label],
-		"north": [seat_north_card, seat_north_label],
-		"west": [seat_west_card, seat_west_label],
+		"south": [seat_south_card, seat_south_label, seat_south_portrait],
+		"east": [seat_east_card, seat_east_label, seat_east_portrait],
+		"north": [seat_north_card, seat_north_label, seat_north_portrait],
+		"west": [seat_west_card, seat_west_label, seat_west_portrait],
 	}
 
 	for entry: Variant in summaries:
@@ -586,11 +631,16 @@ func _refresh_seats_strip() -> void:
 			continue
 		var card: PanelContainer = map[seat_key][0]
 		var lbl: Label = map[seat_key][1]
+		var portrait_rect: TextureRect = map[seat_key][2]
 		var is_active := seat_key == current_turn
 		var tile_count := int(entry.get("tile_count", 0))
 		var display_name := str(entry.get("display_name", tr("seat." + seat_key)))
 		var kind := str(entry.get("kind", "human"))
 		var has_pin := bool(entry.get("has_pin", false))
+
+		var pid := _seat_portrait_id(seat_key)
+		portrait_rect.texture = PortraitCatalog.get_portrait_texture(pid)
+		portrait_rect.tooltip_text = PortraitCatalog.get_portrait_name(pid)
 
 		var role_tag := ""
 		if kind == "ai":
@@ -783,17 +833,81 @@ func _refresh_action_bar() -> void:
 		confirm_discard_button.text = tr("table.confirm_discard")
 
 
-func _refresh_round_end_overlay() -> void:
+func _refresh_round_end_overlay(allow_trigger_effects: bool = true) -> void:
 	var finished := bool(_snapshot.get("is_finished", false))
-	round_end_overlay.visible = finished
 	if not finished:
+		_celebration_shown_for_round = false
+		win_celebration.hide_celebration()
 		return
 
+	var should_trigger := allow_trigger_effects and not _celebration_shown_for_round
+	_celebration_shown_for_round = true
+
 	var summary: Variant = _snapshot.get("round_summary", null)
-	if summary is Dictionary:
-		round_end_details_label.text = _format_round_summary(summary)
-	else:
-		round_end_details_label.text = tr("table.round_end.generic")
+	var payload := _build_win_celebration_payload(summary if summary is Dictionary else {})
+	win_celebration.show_celebration(payload, should_trigger)
+
+
+func _build_win_celebration_payload(summary: Dictionary) -> Dictionary:
+	var outcome: Variant = summary.get("outcome", {})
+	var is_win := false
+	var winner_seat := ""
+	var winner_name := ""
+	var winner_portrait_id := ""
+	var subtitle_text := ""
+	var multiplier_badge := ""
+
+	if outcome is Dictionary:
+		var outcome_kind := str(outcome.get("outcome", ""))
+		if outcome_kind == "won" or outcome_kind == "win":
+			is_win = true
+			winner_seat = str(outcome.get("winner", "south"))
+			winner_name = _seat_display_name(winner_seat)
+			winner_portrait_id = _seat_portrait_id(winner_seat)
+			multiplier_badge = _resolve_finish_badge(outcome)
+
+			var is_partnership := str(_snapshot.get("play_mode", "solo")) == "partnership"
+			var winning_team: Variant = outcome.get("winning_team", null)
+			if is_partnership and winning_team != null and not str(winning_team).is_empty():
+				subtitle_text = tr("win.team_winner") % tr("team." + str(winning_team))
+			else:
+				subtitle_text = tr("win.winner_badge") % PortraitCatalog.get_portrait_name(winner_portrait_id)
+
+	var summary_text := _format_round_summary(summary) if not summary.is_empty() else tr("table.round_end.generic")
+	return {
+		"is_win": is_win,
+		"title_text": tr("win.title") if is_win else tr("win.draw_title"),
+		"multiplier_badge": multiplier_badge,
+		"winner_name": winner_name,
+		"winner_portrait_id": winner_portrait_id,
+		"subtitle_text": subtitle_text,
+		"summary_text": summary_text,
+		"play_again_text": tr("win.play_again"),
+		"main_menu_text": tr("win.main_menu"),
+	}
+
+
+func _resolve_finish_badge(outcome: Dictionary) -> String:
+	var finish_kind := str(outcome.get("finish_kind", "normal")).to_lower()
+	var discarded_okey := bool(outcome.get("discarded_okey", false))
+	var opened_pairs := bool(outcome.get("winner_opened_with_pairs", false))
+
+	# Klasik Okey (`finish_kind`: "standard" | "pairs", `discarded_okey`: bool)
+	if finish_kind == "pairs":
+		return tr("win.badge.pairs_okey_4x") if discarded_okey else tr("win.badge.pairs_2x")
+	if finish_kind == "standard":
+		return tr("win.badge.okey_2x") if discarded_okey else tr("win.badge.normal")
+
+	# 101 Okey (`finish_kind`: "normal" | "elden" | "okey_discard" | "elden_okey_discard", `winner_opened_with_pairs`: bool)
+	match finish_kind:
+		"elden_okey_discard":
+			return tr("win.badge.elden_okey_pairs_8x") if opened_pairs else tr("win.badge.elden_okey_4x")
+		"elden":
+			return tr("win.badge.elden_pairs_4x") if opened_pairs else tr("win.badge.elden_2x")
+		"okey_discard":
+			return tr("win.badge.okey_pairs_4x") if opened_pairs else tr("win.badge.okey_2x")
+		_:
+			return tr("win.badge.pairs_2x") if opened_pairs else tr("win.badge.normal")
 
 
 func _format_round_summary(summary: Dictionary) -> String:
@@ -803,8 +917,8 @@ func _format_round_summary(summary: Dictionary) -> String:
 		var outcome_kind := str(outcome.get("outcome", ""))
 		if outcome_kind == "won" or outcome_kind == "win":
 			var winner := str(outcome.get("winner", "south"))
-			var finish_kind := str(outcome.get("finish_kind", "normal"))
-			lines.append("%s: %s (%s)" % [tr("table.round_end.winner"), _seat_display_name(winner), finish_kind])
+			var badge := _resolve_finish_badge(outcome)
+			lines.append("%s: %s (%s)" % [tr("table.round_end.winner"), _seat_display_name(winner), badge])
 		else:
 			lines.append(tr("table.round_end.draw"))
 
@@ -834,6 +948,7 @@ func _on_hint_pressed() -> void:
 	if _bridge == null or not _is_human_interactive():
 		return
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	var raw := str(_bridge.call("get_hint_json"))
 	var parsed: Variant = JSON.parse_string(raw)
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
@@ -847,6 +962,7 @@ func _on_hint_pressed() -> void:
 
 func _on_hint_close_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_clear_hint_state()
 	_highlighted_meld_ids.clear()
 	_refresh_melds_panel()
@@ -908,7 +1024,7 @@ func _on_draw_stock_pressed() -> void:
 	Haptics.pulse_select()
 	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("draw_from_stock_json")))
-	_handle_bridge_action_result(parsed, tr("table.banner.drew_stock"))
+	_handle_bridge_action_result(parsed, tr("table.banner.drew_stock"), "tile_draw")
 
 
 func _on_draw_discard_pressed() -> void:
@@ -917,7 +1033,7 @@ func _on_draw_discard_pressed() -> void:
 	Haptics.pulse_select()
 	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("draw_from_discard_json")))
-	_handle_bridge_action_result(parsed, tr("table.banner.drew_discard"))
+	_handle_bridge_action_result(parsed, tr("table.banner.drew_discard"), "tile_draw")
 
 
 func _on_sort_pressed(mode: String) -> void:
@@ -925,7 +1041,7 @@ func _on_sort_pressed(mode: String) -> void:
 		return
 	Haptics.pulse_select()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("sort_rack_json", mode)))
-	_handle_bridge_action_result(parsed, "")
+	_handle_bridge_action_result(parsed, "", "tile_sort")
 
 
 func _on_declare_indicator_pressed() -> void:
@@ -935,6 +1051,7 @@ func _on_declare_indicator_pressed() -> void:
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("declare_indicator_json")))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		Haptics.pulse_celebration()
+		AudioManager.play_indicator_declare()
 		_apply_snapshot(parsed.get("snapshot", {}))
 		_set_banner(tr("table.banner.indicator_declared"), ThemeManager.ACCENT_OK)
 	else:
@@ -947,7 +1064,6 @@ func _on_finish_classic_pressed() -> void:
 	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("finish_classic_round_json", _selected_tile_id)))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
-		Haptics.pulse_celebration()
 		_clear_turn_transient_state()
 		_apply_snapshot(parsed.get("snapshot", {}))
 		_set_banner(tr("table.banner.round_won"), ThemeManager.ACCENT_OK)
@@ -957,6 +1073,7 @@ func _on_finish_classic_pressed() -> void:
 
 func _on_meld_select_toggled(pressed: bool) -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_staged_groups.clear()
 	rack_view.set_multi_select_mode(pressed)
 	_refresh_action_bar()
@@ -967,6 +1084,7 @@ func _on_stage_group_pressed() -> void:
 	if ids.size() < 2:
 		return
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_staged_groups.append(ids)
 	rack_view.clear_selection()
 	_set_banner(tr("table.banner.group_staged") % _staged_groups.size(), ThemeManager.ACCENT_INFO)
@@ -982,9 +1100,12 @@ func _on_open_series_pressed() -> void:
 	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("open_101_series_json", JSON.stringify(groups))))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
-		Haptics.pulse_celebration()
+		var next_snap: Dictionary = parsed.get("snapshot", {})
+		if not bool(next_snap.get("is_finished", false)):
+			Haptics.pulse_celebration()
+			AudioManager.play_meld_open()
 		_clear_turn_transient_state()
-		_apply_snapshot(parsed.get("snapshot", {}))
+		_apply_snapshot(next_snap)
 		_set_banner(tr("table.banner.series_opened"), ThemeManager.ACCENT_OK)
 	else:
 		_handle_bridge_error(parsed)
@@ -1006,9 +1127,12 @@ func _on_open_pairs_pressed() -> void:
 	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("open_101_pairs_json", JSON.stringify(pairs))))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
-		Haptics.pulse_celebration()
+		var next_snap: Dictionary = parsed.get("snapshot", {})
+		if not bool(next_snap.get("is_finished", false)):
+			Haptics.pulse_celebration()
+			AudioManager.play_meld_open()
 		_clear_turn_transient_state()
-		_apply_snapshot(parsed.get("snapshot", {}))
+		_apply_snapshot(next_snap)
 		_set_banner(tr("table.banner.pairs_opened"), ThemeManager.ACCENT_OK)
 	else:
 		_handle_bridge_error(parsed)
@@ -1035,6 +1159,8 @@ func _on_lay_off_button_pressed() -> void:
 			var placement := str(targets[0].get("placement", "auto"))
 			_execute_lay_off(_selected_tile_id, target_meld_id, placement)
 			return
+	Haptics.pulse_guard_warning()
+	AudioManager.play_guard_warn()
 	_set_banner(tr("table.banner.no_layoff_target"), ThemeManager.ACCENT_WARN)
 
 
@@ -1048,9 +1174,12 @@ func _execute_lay_off(tile_id: int, meld_id: int, placement: String) -> void:
 	_clear_hint_state()
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("lay_off_101_json", tile_id, meld_id, placement)))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
-		Haptics.pulse_celebration()
+		var next_snap: Dictionary = parsed.get("snapshot", {})
+		if not bool(next_snap.get("is_finished", false)):
+			Haptics.pulse_celebration()
+			AudioManager.play_meld_open()
 		_clear_turn_transient_state()
-		_apply_snapshot(parsed.get("snapshot", {}))
+		_apply_snapshot(next_snap)
 		_set_banner(tr("table.banner.laid_off") % meld_id, ThemeManager.ACCENT_OK)
 	else:
 		_handle_bridge_error(parsed)
@@ -1072,6 +1201,7 @@ func _on_discard_zone_dropped(tile_id: int) -> void:
 
 func _on_drag_rejected_short_distance() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_guard_warn()
 	_set_banner(tr("table.banner.drag_too_short"), ThemeManager.ACCENT_WARN)
 
 
@@ -1087,6 +1217,7 @@ func _attempt_discard_tile(tile_id: int) -> void:
 			var report: Dictionary = check_data.get("report", {})
 			if not bool(report.get("is_safe", true)):
 				Haptics.pulse_guard_warning()
+				AudioManager.play_guard_warn()
 				if _guard_mode == GUARD_MODE_BLOCK:
 					_handle_guard_blocked(report)
 					return
@@ -1145,6 +1276,7 @@ func _open_guard_warn_sheet(tile_id: int, report: Dictionary) -> void:
 
 func _on_guard_cancel_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	guard_modal_overlay.visible = false
 	_pending_guard_tile_id = -1
 	_pending_guard_report = {}
@@ -1178,16 +1310,16 @@ func _commit_discard(tile_id: int, force: bool) -> void:
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("discard_tile_json", tile_id, force)))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		var next_snap: Dictionary = parsed.get("snapshot", {})
-		if bool(next_snap.get("is_finished", false)):
-			Haptics.pulse_celebration()
-		else:
+		if not bool(next_snap.get("is_finished", false)):
 			Haptics.pulse_discard_confirm()
+			AudioManager.play_discard()
 		_clear_turn_transient_state()
 		_apply_snapshot(next_snap)
 		if _is_human_interactive():
 			_set_banner(tr("table.banner.discarded"), ThemeManager.ACCENT_OK)
 	elif parsed is Dictionary and bool(parsed.get("blocked_by_guard", false)):
 		Haptics.pulse_guard_warning()
+		AudioManager.play_guard_warn()
 		_open_guard_warn_sheet(tile_id, parsed.get("guard_report", {}))
 	else:
 		_handle_bridge_error(parsed)
@@ -1219,17 +1351,20 @@ func _on_rack_drag_state_changed(is_dragging: bool, _tile_id: int, is_risky: boo
 
 func _on_open_settings_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_sync_settings_controls()
 	settings_modal_overlay.visible = true
 
 
 func _on_close_settings_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	settings_modal_overlay.visible = false
 
 
 func _on_new_round_pressed() -> void:
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_seed += 1
 	_start_session()
 
@@ -1238,6 +1373,7 @@ func _on_back_to_lobby_pressed() -> void:
 	if _ai_turn_timer != null:
 		_ai_turn_timer.stop()
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	get_tree().change_scene_to_file(LOBBY_SCENE_PATH)
 
 
@@ -1249,6 +1385,8 @@ func _on_locale_changed(_locale: String) -> void:
 	_refresh_melds_panel()
 	_refresh_rack()
 	_refresh_action_bar()
+	if bool(_snapshot.get("is_finished", false)):
+		_refresh_round_end_overlay(false)
 
 
 func _on_theme_changed(_enabled: bool) -> void:
@@ -1262,10 +1400,28 @@ func _on_haptics_changed(_enabled: bool) -> void:
 	_sync_settings_controls()
 
 
+func _on_sfx_toggled(pressed: bool) -> void:
+	Haptics.pulse_select()
+	AudioManager.set_enabled(pressed)
+	if pressed:
+		AudioManager.play_select()
+	_sync_settings_controls()
+
+
+func _on_sfx_volume_changed(value: float) -> void:
+	AudioManager.set_volume(clampf(value / 100.0, 0.0, 1.0))
+	sfx_volume_label.text = tr("settings.sfx_volume") % int(round(value))
+
+
+func _on_audio_settings_changed(_muted: bool, _volume: float) -> void:
+	_sync_settings_controls()
+
+
 func _set_discard_mode(mode: String) -> void:
 	if mode != DISCARD_MODE_SELECT_CONFIRM and mode != DISCARD_MODE_DRAG_DROP:
 		return
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_discard_mode = mode
 	_save_user_settings()
 	_sync_settings_controls()
@@ -1278,6 +1434,7 @@ func _set_guard_mode(mode: String) -> void:
 	if mode != GUARD_MODE_WARN and mode != GUARD_MODE_BLOCK and mode != GUARD_MODE_OFF:
 		return
 	Haptics.pulse_select()
+	AudioManager.play_select()
 	_guard_mode = mode
 	_save_user_settings()
 	_sync_settings_controls()
@@ -1291,13 +1448,20 @@ func _sync_settings_controls() -> void:
 	guard_block_button.set_pressed_no_signal(_guard_mode == GUARD_MODE_BLOCK)
 	guard_off_button.set_pressed_no_signal(_guard_mode == GUARD_MODE_OFF)
 	haptics_toggle.set_pressed_no_signal(Haptics.is_enabled())
+	sfx_toggle.set_pressed_no_signal(AudioManager.is_enabled())
+	var vol_pct := int(round(AudioManager.get_volume() * 100.0))
+	sfx_volume_slider.set_value_no_signal(float(vol_pct))
+	sfx_volume_slider.editable = AudioManager.is_enabled()
+	sfx_volume_label.text = tr("settings.sfx_volume") % vol_pct
 	colorblind_toggle.set_pressed_no_signal(ThemeManager.is_colorblind_mode())
 	lang_tr_button.set_pressed_no_signal(I18nManager.get_locale() == "tr")
 	lang_en_button.set_pressed_no_signal(I18nManager.get_locale() == "en")
 
 
-func _handle_bridge_action_result(parsed: Variant, success_banner: String) -> void:
+func _handle_bridge_action_result(parsed: Variant, success_banner: String, sfx_name: String = "") -> void:
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
+		if not sfx_name.is_empty():
+			AudioManager.play(sfx_name)
 		_apply_snapshot(parsed.get("snapshot", {}))
 		if not success_banner.is_empty() and _is_human_interactive():
 			_set_banner(success_banner, ThemeManager.ACCENT_OK)
@@ -1306,6 +1470,7 @@ func _handle_bridge_action_result(parsed: Variant, success_banner: String) -> vo
 
 
 func _handle_bridge_error(parsed: Variant) -> void:
+	AudioManager.play_guard_warn()
 	var err := str(parsed.get("error", "action failed")) if parsed is Dictionary else tr("table.banner.invalid_response")
 	_set_banner(err, ThemeManager.ACCENT_ERROR)
 
