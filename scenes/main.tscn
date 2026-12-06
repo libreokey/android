@@ -220,6 +220,46 @@ custom_minimum_size = Vector2(220, 52)
 layout_mode = 2
 text = "Tek Oyunculu Başlat"
 
+[node name="OnlineCardPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="OnlineCardVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/OnlineCardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="OnlineCardHeaderRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/OnlineCardPanel/OnlineCardVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="OnlineCardTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/OnlineCardPanel/OnlineCardVBox/OnlineCardHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Çevrimiçi Çok Oyunculu"
+
+[node name="OnlineCardStatusLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/OnlineCardPanel/OnlineCardVBox/OnlineCardHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.231373, 0.560784, 0.831373, 1)
+theme_override_font_sizes/font_size = 13
+text = "Resmi & Özel Sunucular"
+
+[node name="OnlineCardDescLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/OnlineCardPanel/OnlineCardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = "E-postasız hesap, OKY-XXXX arkadaş masaları, kalıp sohbet, mobil yeniden bağlanma ve başarımlar"
+autowrap_mode = 3
+
+[node name="OpenOnlineButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/OnlineCardPanel/OnlineCardVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 52)
+layout_mode = 2
+text = "Çevrimiçi Oyna"
+
 [node name="PortraitPickerPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox"]
 unique_name_in_owner = true
 layout_mode = 2

@@ -225,3 +225,203 @@ tutorial.player.completed_title,Ders Tamamlandı!,Lesson Completed!
 tutorial.player.completed_banner,Tebrikler! Bu öğreticideki tüm adımları tamamladınız.,Congratulations! You completed all steps in this tutorial.
 tutorial.player.stats_summary,%d adım • %d hata • %d ipucu,%d steps • %d mistake(s) • %d hint(s)
 tutorial.player.next_lesson,Sonraki Ders,Next Lesson
+lobby.online_title,Çevrimiçi Çok Oyunculu,Online Multiplayer
+lobby.online_servers_badge,Resmi & Özel Sunucular,Official & Custom Servers
+lobby.online_desc,"E-postasız hesap, OKY-XXXX arkadaş masaları, kalıp sohbet, mobil yeniden bağlanma ve başarımlar","Email-free account, OKY-XXXX friend tables, quick chat, mobile auto-reconnect, and achievements"
+lobby.online_open,Çevrimiçi Oyna,Play Online
+online.status.connected,Bağlı,Connected
+online.status.connecting,Bağlanıyor...,Connecting...
+online.status.reconnecting,Yeniden bağlanıyor...,Reconnecting...
+online.status.disconnected,Bağlı Değil,Disconnected
+online.server.selector_title,Sunucu Seçimi (Resmi / Özel Sunucu),Server Selector (Official / Self-Hosted)
+online.server.official,Resmi LibreOkey Sunucusu,Official LibreOkey Server
+online.server.custom,Özel / Kendi Sunucum,Custom / Self-Hosted
+online.server.custom_placeholder,wss://okey.example.com/ws veya ws://192.168.1.10:8080/ws,wss://okey.example.com/ws or ws://192.168.1.10:8080/ws
+online.server.connect,Bağlan,Connect
+online.server.official_tag,Resmi,Official
+online.server.community_tag,Özel Sunucu,Community Server
+online.server.endpoint_label,Sunucu,Server
+online.auth.title,Çevrimiçi Hesap & Sunucu,Online Account & Server
+online.auth.subtitle,E-posta gerekmez • Resmi veya kendi sunucunuzda oynayın,No email required • Play on Official or your own server
+online.auth.tab_login,Giriş Yap,Sign In
+online.auth.tab_register,Hesap Oluştur,Create Account
+online.auth.tab_recover,Hesap Kurtar,Recover Account
+online.auth.hint_login,Kullanıcı adınız ve parolanızla çevrimiçi lobiye bağlanın.,Sign in with your username and password to enter the online lobby.
+online.auth.hint_register,E-posta gerekmez. Kayıt sırasında cihazınız kısa bir PoW doğrulaması çözer ve tek seferlik kurtarma kodu üretilir.,No email required. Registration solves a brief Proof-of-Work challenge and issues a one-time recovery code.
+online.auth.hint_recover,Kayıtta sakladığınız kurtarma koduyla parolanızı sıfırlayın.,Reset your password using the recovery code saved at registration.
+online.auth.username_placeholder,Kullanıcı adı (3–24 karakter),Username (3–24 characters)
+online.auth.password_placeholder,Parola,Password
+online.auth.recovery_code_placeholder,Kurtarma kodu,Recovery code
+online.auth.new_password_placeholder,Yeni parola,New password
+online.auth.suggestions_title,Bu kullanıcı adı alınmış — tek dokunuşla alternatif seçin:,Username taken — tap an available alternative:
+online.auth.suggestion_applied,Kullanıcı adı '%s' olarak seçildi,Selected username '%s'
+online.auth.resume_session,Kayıtlı Oturuma Devam Et,Resume Saved Session
+online.auth.err_empty_username,Lütfen bir kullanıcı adı girin.,Please enter a username.
+online.auth.err_empty_password,Lütfen parolanızı girin.,Please enter your password.
+online.auth.err_empty_recovery,Kurtarma kodu ve yeni parola boş bırakılamaz.,Recovery code and new password are required.
+online.auth.logging_in,Giriş yapılıyor...,Signing in...
+online.auth.solving_pow,Kayıt doğrulaması (PoW %d bit) çözülüyor...,Solving registration Proof-of-Work (%d bits)...
+online.auth.register_failed,Hesap oluşturulamadı.,Could not create account.
+online.auth.recovering,Hesap kurtarılıyor...,Recovering account...
+online.auth.resuming,Oturum sürdürülüyor...,Resuming session...
+online.auth.registered_ok,Hesap oluşturuldu! Kurtarma kodunuzu mutlaka saklayın.,Account created! Be sure to save your recovery code.
+online.recovery.title,Tek Seferlik Kurtarma Kodunuz,Your One-Time Recovery Code
+online.recovery.warning,E-posta istemediğimiz için parolanızı unutursanız hesabınızı yalnızca bu kodla kurtarabilirsiniz. Bu ekranı kapattıktan sonra tekrar gösterilmez!,"Because LibreOkey collects no email, this code is the only way to recover your password. It will not be shown again once closed!"
+online.recovery.copy_button,Kodu Kopyala,Copy Code
+online.recovery.copied,Kurtarma kodu panoya kopyalandı!,Recovery code copied to clipboard!
+online.recovery.confirm_button,Kaydettim — Lobiye Geç,I Saved It — Enter Lobby
+online.lobby.not_signed_in,Oturum açık değil — lütfen giriş yapın.,Not signed in — please sign in.
+online.lobby.guest_placeholder,Oyuncu,Player
+online.lobby.logout,Çıkış,Sign Out
+online.lobby.tab_browser,Masa Tarayıcısı,Table Browser
+online.lobby.tab_friend,Arkadaş Masası (OKY),Friend Table (OKY)
+online.lobby.tab_waiting,Bekleme Odası,Waiting Room
+online.lobby.refresh,Yenile,Refresh
+online.lobby.refreshing,Masalar yenileniyor...,Refreshing tables...
+online.lobby.empty,Şu anda eşleşen açık masa yok. Yeni bir masa kurabilirsiniz.,No matching open tables right now. Feel free to create one.
+online.lobby.tables_count,%d masa listelendi,%d table(s) listed
+online.lobby.join_button,Katıl,Join
+online.lobby.joining,Masaya katılınıyor...,Joining table...
+online.lobby.creating,Masa kuruluyor...,Creating table...
+online.filter.all,Tümü,All
+online.filter.hide_full,Dolu Masaları Gizle,Hide Full Tables
+online.filter.search_placeholder,Masa adı veya OKY kodu ara...,Search table name or OKY code...
+online.table.badge,Çevrimiçi,Online
+online.table.kind.friend_table,Arkadaş Masası,Friend Table
+online.table.kind.public_casual,Serbest Masa,Casual Table
+online.table.kind.ranked,Dereceli,Ranked
+online.table.status.waiting,Bekliyor,Waiting
+online.table.status.in_progress,Oyunda,In Progress
+online.table.waiting_sync,Sunucudan masa durumu bekleniyor...,Waiting for table state from server...
+online.table.your_turn,Sıra sizde!,It's your turn!
+online.table.waiting_turn,Sıra %s oyuncusunda...,Waiting for %s...
+online.friend.join_title,Oda Koduyla Katıl (OKY-XXXX),Join by Room Code (OKY-XXXX)
+online.friend.code_placeholder,OKY-XXXX,OKY-XXXX
+online.friend.password_placeholder,Şifre (isteğe bağlı),Password (optional)
+online.friend.code_hint,Arkadaşınızdan aldığınız OKY-XXXX kodunu girin,Enter the OKY-XXXX code shared by your friend
+online.friend.code_valid,Geçerli oda kodu: %s,Valid room code: %s
+online.friend.code_invalid,Geçersiz oda kodu (ör. OKY-7K4M),Invalid room code (e.g. OKY-7K4M)
+online.friend.create_title,Yeni Çevrimiçi Masa Kur,Create Online Table
+online.friend.table_name_placeholder,Masa adı (ör. Akşam Okeyi),Table name (e.g. Evening Okey)
+online.friend.default_table_name,%s Masası,%s's Table
+online.friend.ai_fill,Boşları AI ile Doldur,Fill Empty Seats with AI
+online.friend.create_button,Masayı Kur ve Odaya Gir,Create & Enter Table
+online.waiting.joined,Masaya katıldınız!,Joined the table!
+online.waiting.left,Masadan ayrıldınız.,Left the table.
+online.waiting.ai_fill_on,Boş koltuklar AI ile dolar,Empty seats filled by AI
+online.waiting.ai_fill_off,Yalnızca insan oyuncular,Human players only
+online.waiting.copy_code,Kodu Kopyala,Copy Code
+online.waiting.code_copied,Oda kodu kopyalandı: %s,Room code copied: %s
+online.waiting.start_match,Maçı Başlat,Start Match
+online.waiting.starting,Maç başlatılıyor...,Starting match...
+online.waiting.leave_table,Masadan Ayrıl,Leave Table
+online.waiting.host_badge,Ev Sahibi,Host
+online.waiting.you_badge,Siz,You
+online.waiting.empty_seat,Boş Koltuk,Empty Seat
+online.waiting.open_slot,Katılım bekleniyor,Open slot
+online.password.title,Şifreli Masa — Parola Girin,Password-Protected Table
+online.reconnect.banner,Ağ bağlantısı yenileniyor (deneme #%d • %d sn)...,Reconnecting to server (attempt #%d • %ds)...
+online.reconnect.reclaimed,Bağlantı kurtarıldı — masadaki koltuğunuza geri döndünüz!,Reconnected — your seat at the table has been reclaimed!
+online.conn.disconnected_grace,Bağlantı koptu (bekleniyor),Disconnected (grace)
+online.conn.ai_takeover,AI devraldı,AI takeover
+online.conn.reclaimed,Geri döndü,Reclaimed
+online.conn.banner_grace,%s bağlantısı koptu — geri dönmesi bekleniyor...,%s disconnected — waiting in reconnect grace period...
+online.conn.banner_ai_takeover,%s koltuğunu geçici olarak AI devraldı,AI temporarily took over %s's seat
+online.conn.banner_reclaimed,%s yeniden bağlandı ve koltuğunu geri aldı!,%s reconnected and reclaimed their seat!
+online.quick_chat.title,Kalıp Sohbet,Quick Chat
+online.quick_chat.ready,Hazır,Ready
+online.quick_chat.cooldown,%.1f sn,%.1fs
+online.quick_chat.mute_section,Koltuk Susturma (Mute),Mute Seat Quick Chat
+online.quick_chat.mute_short,Sustur,Mute
+online.quick_chat.muted_short,Susturuldu,Muted
+online.badge.rarest_label,En Nadir Rozet,Rarest Badge
+online.badge.none,Henüz sunucu onaylı çevrimiçi başarım rozeti yok,No server-verified online achievement badge yet
+online.achievements.button,Başarımlar,Achievements
+online.achievements.title,Başarımlar (%d / %d),Achievements (%d / %d)
+online.achievements.filter_online,Çevrimiçi,Online
+online.achievements.filter_unlocked,Kazanılanlar,Unlocked
+online.achievements.unlocked_toast,Başarım Kazanıldı!,Achievement Unlocked!
+quick_chat.good_luck,Bol şans!,Good luck!
+quick_chat.well_played,"Eline sağlık, güzel oynadın!",Well played!
+quick_chat.nice_move,Harika hamle!,Nice move!
+quick_chat.oops,"Eyvah, yanlış taş!","Oops, wrong tile!"
+quick_chat.hurry_up,"Sıra sende, acele edelim.","Your turn, let's keep moving."
+quick_chat.thanks,Teşekkürler!,Thanks!
+quick_chat.good_game,Güzel oyundu!,Good game!
+quick_chat.partner_nice,Harikasın ortak!,"Great job, partner!"
+quick_chat.close_call,Az kalsın gidiyordu!,That was a close call!
+quick_chat.watch_out,"Dikkat et, el hazır!","Watch out, almost there!"
+quick_chat.rematch,Bir el daha?,One more round?
+quick_chat.goodbye,"Hoşça kalın, görüşürüz!","Goodbye, see you next time!"
+achievement.tier.bronze,Bronz,Bronze
+achievement.tier.silver,Gümüş,Silver
+achievement.tier.gold,Altın,Gold
+achievement.tier.platinum,Platin,Platinum
+achievement.rarity.common,Yaygın,Common
+achievement.rarity.uncommon,Alışılmadık,Uncommon
+achievement.rarity.rare,Nadir,Rare
+achievement.rarity.very_rare,Çok Nadir,Very Rare
+achievement.rarity.ultra_rare,Eşsiz Nadir,Ultra Rare
+achievement.scope.local_single_player,Yerel,Local
+achievement.scope.online_verified,Çevrimiçi,Online Verified
+achievement.scope.both,Yerel / Çevrimiçi,Local / Online
+achievement.category.classic,Klasik Okey,Classic Okey
+achievement.category.okey101,101 Okey,101 Okey
+achievement.category.partnership,2v2 Ortili,2v2 Partnership
+achievement.category.mastery,Ustalık,Mastery
+achievement.category.social,Sosyal,Social
+achievement.category.ranked,Dereceli,Ranked
+achievement.first_classic_win.title,İlk Klasik Zaferi,First Classic Victory
+achievement.first_classic_win.description,İlk Klasik (Düz) Okey elinizi kazanın.,Win your first Klasik (Straight) Okey round.
+achievement.classic_pairs_finish.title,Çifte Ustası,Pairs Master
+achievement.classic_pairs_finish.description,Klasik Okey elini Çifte (7 çift) ile bitirin.,Win a Klasik Okey round with Çifte (7 pairs).
+achievement.classic_okey_discard_finish.title,Okey Atarak Bitiş,Okey Discard Finish
+achievement.classic_okey_discard_finish.description,Klasik Okey elini gerçek Okey atarak kazanın.,Win a Klasik Okey round by discarding a real Okey.
+achievement.classic_double_okey_pairs.title,Çifte + Okey Efsanesi (4x),Pairs + Okey Legend (4x)
+achievement.classic_double_okey_pairs.description,Klasik Okey elini hem Çifte hem gerçek Okey atarak kazanın.,Win a Klasik Okey round with both 7 pairs and an Okey discard.
+achievement.classic_gosterge_declarer.title,Gösterge Avcısı,Indicator Spotter
+achievement.classic_gosterge_declarer.description,İlk taşı atmadan önce gösterge ilan edin.,Declare gösterge before your first discard.
+achievement.classic_veteran_10.title,Klasik Kıdemlisi,Classic Veteran
+achievement.classic_veteran_10.description,10 Klasik Okey eli kazanın.,Win 10 Klasik Okey rounds.
+achievement.okey101_first_win.title,İlk 101 Zaferi,First 101 Victory
+achievement.okey101_first_win.description,İlk 101 Okey elinizi kazanın.,Win your first 101 Okey round.
+achievement.okey101_elden_finish.title,Elden Bitme Ustası,Elden Finish Master
+achievement.okey101_elden_finish.description,101 Okey elini Elden Bitme ile tek turda kazanın.,Win a 101 Okey round via Elden Bitme in a single turn.
+achievement.okey101_okey_discard_finish.title,101 Okey Bitişi,101 Okey Finish
+achievement.okey101_okey_discard_finish.description,101 Okey elini gerçek Okey atarak bitirin.,Win a 101 Okey round by discarding a real Okey.
+achievement.okey101_elden_okey_master.title,Elden + Okey Büyükustası (4x),Elden + Okey Grandmaster (4x)
+achievement.okey101_elden_okey_master.description,101 Okey elini hem Elden Bitme hem Okey atarak kazanın.,Win a 101 Okey round with both Elden Bitme and an Okey discard.
+achievement.okey101_clean_round.title,Tertemiz 101 Eli,Clean 101 Round
+achievement.okey101_clean_round.description,Hiç +101 faul cezası almadan bir 101 Okey eli kazanın.,Win a 101 Okey round with zero in-round foul penalties.
+achievement.okey101_wildcard_swap.title,Okey Çalma Hamlesi,Wildcard Heist
+achievement.okey101_wildcard_swap.description,Masadaki açık bir elden gerçek Okey taşını alın.,Retrieve a real Okey wildcard from an opened table meld.
+achievement.okey101_katlamali_opener.title,Katlamalı Baraj Kıran,Folding Threshold Breaker
+achievement.okey101_katlamali_opener.description,Katlamalı 101 modunda en az 130 puanla el açın.,Open with at least 130 points in Folding (Katlamalı) 101 mode.
+achievement.okey101_five_pairs_open.title,Beş Çift Açılışı,Five Pairs Opener
+achievement.okey101_five_pairs_open.description,101 Okey elinizi en az 5 çiftle açın.,Open a 101 Okey hand with 5 or more pairs.
+achievement.okey101_veteran_10.title,101 Okey Kıdemlisi,101 Okey Veteran
+achievement.okey101_veteran_10.description,10 adet 101 Okey eli kazanın.,Win 10 rounds of 101 Okey.
+achievement.partnership_synergy.title,Ortaklık Uyumu,Partnership Synergy
+achievement.partnership_synergy.description,2v2 Ortili modda bir el kazanın.,Win a round in 2v2 Partnership (Ortili) mode.
+achievement.partnership_champions_10.title,Ortili Şampiyonları,Partnership Champions
+achievement.partnership_champions_10.description,2v2 Ortili modda 10 el kazanın.,Win 10 rounds in 2v2 Partnership mode.
+achievement.online_first_victory.title,İlk Çevrimiçi Zafer,First Online Victory
+achievement.online_first_victory.description,Sunucu onaylı ilk çevrimiçi elinizi kazanın.,Win your first server-verified online round.
+achievement.online_win_streak_3.title,3'lü Galibiyet Serisi,3-Win Online Streak
+achievement.online_win_streak_3.description,Üst üste 3 çevrimiçi el kazanın.,Win 3 consecutive server-verified online rounds.
+achievement.online_win_streak_5.title,5'li Galibiyet Serisi,5-Win Online Streak
+achievement.online_win_streak_5.description,Üst üste 5 çevrimiçi el kazanın.,Win 5 consecutive server-verified online rounds.
+achievement.online_veteran_50.title,Çevrimiçi Masa Efsanesi,Online Table Legend
+achievement.online_veteran_50.description,Sunucu onaylı 50 çevrimiçi el kazanın.,Win 50 server-verified online rounds.
+achievement.online_social_host.title,Arkadaş Masası Ev Sahibi,Friend Table Host
+achievement.online_social_host.description,Bir çevrimiçi arkadaş masası (OKY-XXXX) elini tamamlayın.,Complete a server-verified online friend-table round.
+achievement.online_social_regular_10.title,Kıraathane Müdavimi,Social Table Regular
+achievement.online_social_regular_10.description,10 çevrimiçi arkadaş masası eli tamamlayın.,Complete 10 server-verified online friend-table rounds.
+achievement.online_ranked_placement.title,Dereceli Hazırlık Mezunu,Ranked Placement Complete
+achievement.online_ranked_placement.description,Dereceli oyun için 10 çevrimiçi hazırlık maçını tamamlayın.,Complete 10 online placement matches for Ranked play.
+achievement.online_ranked_first_win.title,İlk Dereceli Zafer,First Ranked Victory
+achievement.online_ranked_first_win.description,İlk sunucu onaylı Dereceli elinizi kazanın.,Win your first server-verified Ranked round.
+achievement.singleplayer_hard_ai_win.title,Zor Yapay Zeka Fatihi,Hard AI Conqueror
+achievement.singleplayer_hard_ai_win.description,Çevrimdışı tek oyunculu modda Zor AI rakipleri yenin.,Defeat Hard AI opponents in an offline single-player round.
+achievement.tutorial_graduate.title,Öğretici Mezunu,Tutorial Graduate
+achievement.tutorial_graduate.description,Etkileşimli bir öğretici parkurunu tamamlayın.,Complete an interactive tutorial track locally.

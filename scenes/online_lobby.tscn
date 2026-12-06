@@ -1,0 +1,647 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/online_lobby.gd" id="1_online_lobby"]
+
+[node name="OnlineLobby" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_online_lobby")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.117647, 0.141176, 0.168627, 1)
+
+[node name="SafeAreaContainer" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="RootVBox" type="VBoxContainer" parent="SafeAreaContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ProfileHeaderPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ProfileHeaderRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/ProfileHeaderPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BackHomeButton" type="Button" parent="SafeAreaContainer/RootVBox/ProfileHeaderPanel/ProfileHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 48)
+layout_mode = 2
+text = "Ana Menü"
+
+[node name="ProfilePortrait" type="TextureRect" parent="SafeAreaContainer/RootVBox/ProfileHeaderPanel/ProfileHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ProfileInfoVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/ProfileHeaderPanel/ProfileHeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="ProfileTopRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/ProfileHeaderPanel/ProfileHeaderRow/ProfileInfoVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ProfileUsernameLabel" type="Label" parent="SafeAreaContainer/RootVBox/ProfileHeaderPanel/ProfileHeaderRow/ProfileInfoVBox/ProfileTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Oyuncu"
+
+[node name="ServerBadgeLabel" type="Label" parent="SafeAreaContainer/RootVBox/ProfileHeaderPanel/ProfileHeaderRow/ProfileInfoVBox/ProfileTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+text = "Sunucu"
+
+[node name="RarestBadgeLabel" type="Label" parent="SafeAreaContainer/RootVBox/ProfileHeaderPanel/ProfileHeaderRow/ProfileInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.74, 0.34, 1)
+theme_override_font_sizes/font_size = 12
+text = "Henüz çevrimiçi başarım rozeti yok"
+autowrap_mode = 3
+
+[node name="AchievementsButton" type="Button" parent="SafeAreaContainer/RootVBox/ProfileHeaderPanel/ProfileHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(128, 48)
+layout_mode = 2
+text = "Başarımlar"
+
+[node name="LogoutButton" type="Button" parent="SafeAreaContainer/RootVBox/ProfileHeaderPanel/ProfileHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 48)
+layout_mode = 2
+text = "Çıkış"
+
+[node name="ReconnectBannerPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="ReconnectBannerLabel" type="Label" parent="SafeAreaContainer/RootVBox/ReconnectBannerPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.88, 0.56, 1)
+theme_override_font_sizes/font_size = 13
+text = "Bağlantı yenileniyor..."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="LobbyTabsRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TabBrowserButton" type="Button" parent="SafeAreaContainer/RootVBox/LobbyTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Masa Tarayıcısı"
+
+[node name="TabFriendButton" type="Button" parent="SafeAreaContainer/RootVBox/LobbyTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Arkadaş Masası (OKY)"
+
+[node name="TabWaitingButton" type="Button" parent="SafeAreaContainer/RootVBox/LobbyTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(132, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Bekleme Odası"
+
+[node name="StatusLabel" type="Label" parent="SafeAreaContainer/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BodyScroll" type="ScrollContainer" parent="SafeAreaContainer/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BodyVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="BrowserSection" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="FiltersPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/BrowserSection"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="FiltersVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/BrowserSection/FiltersPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="FiltersRow1" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/BrowserSection/FiltersPanel/FiltersVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="FilterAllVariantButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/BrowserSection/FiltersPanel/FiltersVBox/FiltersRow1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Tümü"
+
+[node name="FilterClassicButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/BrowserSection/FiltersPanel/FiltersVBox/FiltersRow1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Klasik"
+
+[node name="Filter101Button" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/BrowserSection/FiltersPanel/FiltersVBox/FiltersRow1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "101 Okey"
+
+[node name="FilterHideFullToggle" type="CheckButton" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/BrowserSection/FiltersPanel/FiltersVBox/FiltersRow1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 48)
+layout_mode = 2
+button_pressed = true
+text = "Dolu Masaları Gizle"
+
+[node name="FiltersRow2" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/BrowserSection/FiltersPanel/FiltersVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="FilterSearchInput" type="LineEdit" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/BrowserSection/FiltersPanel/FiltersVBox/FiltersRow2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Masa adı veya OKY kodu ara..."
+
+[node name="RefreshTablesButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/BrowserSection/FiltersPanel/FiltersVBox/FiltersRow2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(128, 48)
+layout_mode = 2
+text = "Yenile"
+
+[node name="TablesEmptyLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/BrowserSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 14
+text = "Açık masa bulunamadı."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="TablesListVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/BrowserSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="FriendSection" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="JoinCodePanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="JoinCodeVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/JoinCodePanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="JoinCodeTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/JoinCodePanel/JoinCodeVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Oda Koduyla Katıl (OKY-XXXX)"
+
+[node name="JoinCodeRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/JoinCodePanel/JoinCodeVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RoomCodeInput" type="LineEdit" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/JoinCodePanel/JoinCodeVBox/JoinCodeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "OKY-XXXX"
+
+[node name="RoomCodePasswordInput" type="LineEdit" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/JoinCodePanel/JoinCodeVBox/JoinCodeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Şifre (isteğe bağlı)"
+secret = true
+
+[node name="JoinCodeButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/JoinCodePanel/JoinCodeVBox/JoinCodeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+text = "Katıl"
+
+[node name="RoomCodeHintLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/JoinCodePanel/JoinCodeVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+text = "Arkadaşınızdan aldığınız 4 karakterli OKY-XXXX kodunu girin"
+autowrap_mode = 3
+
+[node name="CreateTablePanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CreateTableVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CreateTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Yeni Çevrimiçi Masa Kur"
+
+[node name="CreateNameRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CreateTableNameInput" type="LineEdit" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox/CreateNameRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Masa adı (ör. Akşam Okeyi)"
+
+[node name="CreateTablePasswordInput" type="LineEdit" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox/CreateNameRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Masa şifresi (isteğe bağlı)"
+secret = true
+
+[node name="CreateKindRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CreateKindFriendButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox/CreateKindRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Arkadaş Masası"
+
+[node name="CreateKindCasualButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox/CreateKindRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Serbest Masa"
+
+[node name="CreateKindRankedButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox/CreateKindRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Dereceli"
+
+[node name="CreateVariantRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CreateClassicButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox/CreateVariantRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Klasik"
+
+[node name="Create101NonFoldButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox/CreateVariantRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(132, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "101 Katlamasız"
+
+[node name="Create101FoldButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox/CreateVariantRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(132, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "101 Katlamalı"
+
+[node name="CreateModeRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CreateSoloButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox/CreateModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Tekli 4p"
+
+[node name="CreatePartnershipButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox/CreateModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "2v2 Ortili"
+
+[node name="CreateAiFillToggle" type="CheckButton" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox/CreateModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+button_pressed = true
+text = "Boşları AI ile Doldur"
+
+[node name="CreateTableButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/FriendSection/CreateTablePanel/CreateTableVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 52)
+layout_mode = 2
+text = "Masayı Kur ve Odaya Gir"
+
+[node name="WaitingSection" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RoomCodeBannerPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/WaitingSection"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RoomCodeBannerRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/WaitingSection/RoomCodeBannerPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="WaitingMetaVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/WaitingSection/RoomCodeBannerPanel/RoomCodeBannerRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="WaitingTableNameLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/WaitingSection/RoomCodeBannerPanel/RoomCodeBannerRow/WaitingMetaVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Masa"
+
+[node name="WaitingRulesLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/WaitingSection/RoomCodeBannerPanel/RoomCodeBannerRow/WaitingMetaVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = "Klasik • Tekli 4p"
+autowrap_mode = 3
+
+[node name="WaitingRoomCodeLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/WaitingSection/RoomCodeBannerPanel/RoomCodeBannerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.80, 0.36, 1)
+theme_override_font_sizes/font_size = 24
+text = "OKY-XXXX"
+
+[node name="CopyRoomCodeButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/WaitingSection/RoomCodeBannerPanel/RoomCodeBannerRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(132, 48)
+layout_mode = 2
+text = "Kodu Kopyala"
+
+[node name="WaitingSeatsGrid" type="GridContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/WaitingSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="WaitingActionsRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/WaitingSection"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="StartMatchButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/WaitingSection/WaitingActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Maçı Başlat"
+
+[node name="LeaveTableButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/WaitingSection/WaitingActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 52)
+layout_mode = 2
+text = "Masadan Ayrıl"
+
+[node name="PasswordModalOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.07, 0.09, 0.84)
+
+[node name="PasswordCenter" type="CenterContainer" parent="PasswordModalOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PasswordSheet" type="PanelContainer" parent="PasswordModalOverlay/PasswordCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+
+[node name="PasswordVBox" type="VBoxContainer" parent="PasswordModalOverlay/PasswordCenter/PasswordSheet"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PasswordTitleLabel" type="Label" parent="PasswordModalOverlay/PasswordCenter/PasswordSheet/PasswordVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Şifreli Masa"
+
+[node name="PasswordPromptInput" type="LineEdit" parent="PasswordModalOverlay/PasswordCenter/PasswordSheet/PasswordVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+placeholder_text = "Masa şifresi"
+secret = true
+
+[node name="PasswordButtonsRow" type="HBoxContainer" parent="PasswordModalOverlay/PasswordCenter/PasswordSheet/PasswordVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PasswordCancelButton" type="Button" parent="PasswordModalOverlay/PasswordCenter/PasswordSheet/PasswordVBox/PasswordButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Vazgeç"
+
+[node name="PasswordSubmitButton" type="Button" parent="PasswordModalOverlay/PasswordCenter/PasswordSheet/PasswordVBox/PasswordButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Katıl"
+
+[node name="AchievementsModalOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.07, 0.09, 0.86)
+
+[node name="AchievementsCenter" type="CenterContainer" parent="AchievementsModalOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="AchievementsSheet" type="PanelContainer" parent="AchievementsModalOverlay/AchievementsCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(640, 520)
+layout_mode = 2
+
+[node name="AchievementsVBox" type="VBoxContainer" parent="AchievementsModalOverlay/AchievementsCenter/AchievementsSheet"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AchievementsHeaderRow" type="HBoxContainer" parent="AchievementsModalOverlay/AchievementsCenter/AchievementsSheet/AchievementsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AchievementsTitleLabel" type="Label" parent="AchievementsModalOverlay/AchievementsCenter/AchievementsSheet/AchievementsVBox/AchievementsHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "Başarım Kataloğu (27)"
+
+[node name="AchievementsCloseButton" type="Button" parent="AchievementsModalOverlay/AchievementsCenter/AchievementsSheet/AchievementsVBox/AchievementsHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 48)
+layout_mode = 2
+text = "Kapat"
+
+[node name="AchievementsRarestLabel" type="Label" parent="AchievementsModalOverlay/AchievementsCenter/AchievementsSheet/AchievementsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.74, 0.34, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+autowrap_mode = 3
+
+[node name="AchievementsFilterRow" type="HBoxContainer" parent="AchievementsModalOverlay/AchievementsCenter/AchievementsSheet/AchievementsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AchFilterAllButton" type="Button" parent="AchievementsModalOverlay/AchievementsCenter/AchievementsSheet/AchievementsVBox/AchievementsFilterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Tümü"
+
+[node name="AchFilterOnlineButton" type="Button" parent="AchievementsModalOverlay/AchievementsCenter/AchievementsSheet/AchievementsVBox/AchievementsFilterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Çevrimiçi"
+
+[node name="AchFilterUnlockedButton" type="Button" parent="AchievementsModalOverlay/AchievementsCenter/AchievementsSheet/AchievementsVBox/AchievementsFilterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Kazanılanlar"
+
+[node name="AchievementsScroll" type="ScrollContainer" parent="AchievementsModalOverlay/AchievementsCenter/AchievementsSheet/AchievementsVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="AchievementsListVBox" type="VBoxContainer" parent="AchievementsModalOverlay/AchievementsCenter/AchievementsSheet/AchievementsVBox/AchievementsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8

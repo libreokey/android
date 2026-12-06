@@ -1,8 +1,9 @@
 extends Control
-## Main offline, account-free mobile Home Menu offering 3 clear >=48dp paths:
-## 1. Single Player (Klasik / 101 Non-Folding / 101 Folding, Solo / 2v2 Partnership, Easy / Medium / Hard AI)
-## 2. Hotseat (Pass & Play / Elden Ele) setup with optional per-seat PINs & AI fill
-## 3. Touch Spotlight Tutorial Menu (3 Basic + 4 Advanced lessons with local progress)
+## Main mobile Home Menu offering 4 clear >=48dp paths:
+## 1. Single Player (100% offline & account-free: Klasik / 101 Non-Folding / 101 Folding, Solo / 2v2, AI)
+## 2. Play Online (Official + Self-Hosted servers, email-less auth, OKY-XXXX friend tables, quick chat, achievements)
+## 3. Hotseat (100% offline Pass & Play / Elden Ele with optional per-seat PINs & AI fill)
+## 4. Touch Spotlight Tutorial Menu (100% offline 3 Basic + 4 Advanced lessons with local progress)
 ##
 ## Also includes a >=48dp CC0 player portrait picker, quick SFX mute toggle,
 ## eye-friendly / colorblind tile palette preview, and LibreOkeyBridge diagnostics.
@@ -10,6 +11,8 @@ extends Control
 const GAME_TABLE_SCENE_PATH := "res://scenes/game_table.tscn"
 const HOTSEAT_SETUP_SCENE_PATH := "res://scenes/hotseat_setup.tscn"
 const TUTORIAL_MENU_SCENE_PATH := "res://scenes/tutorial_menu.tscn"
+const ONLINE_AUTH_SCENE_PATH := "res://scenes/online_auth.tscn"
+const ONLINE_LOBBY_SCENE_PATH := "res://scenes/online_lobby.tscn"
 const LAUNCH_META_KEY := &"libreokey_launch_config"
 const TUTORIAL_PROGRESS_PATH := "user://tutorial_progress.cfg"
 const SECTION_COMPLETED := "completed"
@@ -45,6 +48,12 @@ const VARIANT_CYCLE := ["classic", "okey101"]
 @onready var ai_medium_button: Button = %AiMediumButton
 @onready var ai_hard_button: Button = %AiHardButton
 @onready var start_table_button: Button = %StartTableButton
+
+@onready var online_card_panel: PanelContainer = %OnlineCardPanel
+@onready var online_card_title_label: Label = %OnlineCardTitleLabel
+@onready var online_card_status_label: Label = %OnlineCardStatusLabel
+@onready var online_card_desc_label: Label = %OnlineCardDescLabel
+@onready var open_online_button: Button = %OpenOnlineButton
 
 @onready var portrait_picker_panel: PanelContainer = %PortraitPickerPanel
 @onready var portrait_picker_title_label: Label = %PortraitPickerTitleLabel
@@ -118,6 +127,7 @@ func _ready() -> void:
 	ai_hard_button.pressed.connect(func() -> void: _select_ai_difficulty("hard"))
 	start_table_button.pressed.connect(_on_start_table_pressed)
 
+	open_online_button.pressed.connect(_on_open_online_pressed)
 	open_hotseat_button.pressed.connect(_on_open_hotseat_pressed)
 	open_tutorial_button.pressed.connect(_on_open_tutorial_pressed)
 
@@ -143,6 +153,7 @@ func _init_bridge() -> void:
 
 func _apply_card_styles() -> void:
 	single_player_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_OK))
+	online_card_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_INFO))
 	portrait_picker_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.UI_SURFACE_ELEVATED))
 	hotseat_card_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_WARN))
 	tutorial_card_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_INFO))
@@ -167,6 +178,7 @@ func _apply_touch_target_minimums() -> void:
 		ai_medium_button,
 		ai_hard_button,
 		start_table_button,
+		open_online_button,
 		open_hotseat_button,
 		open_tutorial_button,
 		switch_variant_button,
@@ -263,6 +275,14 @@ func _on_start_table_pressed() -> void:
 		get_tree().change_scene_to_file(GAME_TABLE_SCENE_PATH)
 
 
+func _on_open_online_pressed() -> void:
+	Haptics.pulse_select()
+	AudioManager.play_select()
+	if get_tree() != null:
+		var target := ONLINE_LOBBY_SCENE_PATH if OnlineClient.is_authenticated() else ONLINE_AUTH_SCENE_PATH
+		get_tree().change_scene_to_file(target)
+
+
 func _on_open_hotseat_pressed() -> void:
 	Haptics.pulse_select()
 	AudioManager.play_select()
@@ -305,10 +325,25 @@ func _on_refresh_deal_pressed() -> void:
 func _refresh_all() -> void:
 	_refresh_translations()
 	_sync_audio_button()
+	_refresh_online_card_status()
 	_refresh_portrait_picker()
 	_refresh_tutorial_progress_badge()
 	_refresh_palette_and_tiles()
 	_refresh_bridge_readout()
+
+
+func _refresh_online_card_status() -> void:
+	if OnlineClient.is_authenticated():
+		var uname := OnlineClient.get_username()
+		online_card_status_label.text = "%s • %s" % [uname, tr("online.status.connected")]
+		online_card_status_label.add_theme_color_override("font_color", ThemeManager.ACCENT_OK)
+	elif OnlineClient.has_saved_session():
+		var uname := OnlineClient.get_username()
+		online_card_status_label.text = "%s • %s" % [uname, tr("online.server.official_tag") if OnlineClient.is_using_official_server() else tr("online.server.community_tag")]
+		online_card_status_label.add_theme_color_override("font_color", ThemeManager.ACCENT_INFO)
+	else:
+		online_card_status_label.text = tr("lobby.online_servers_badge")
+		online_card_status_label.add_theme_color_override("font_color", ThemeManager.ACCENT_INFO)
 
 
 func _refresh_translations() -> void:
@@ -331,6 +366,10 @@ func _refresh_translations() -> void:
 	ai_medium_button.text = tr("ai.difficulty.medium")
 	ai_hard_button.text = tr("ai.difficulty.hard")
 	start_table_button.text = tr("lobby.start_single_player")
+
+	online_card_title_label.text = tr("lobby.online_title")
+	online_card_desc_label.text = tr("lobby.online_desc")
+	open_online_button.text = tr("lobby.online_open")
 
 	portrait_picker_title_label.text = tr("portrait.picker_title")
 	portrait_picker_hint_label.text = tr("portrait.picker_hint")
