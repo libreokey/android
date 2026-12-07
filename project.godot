@@ -25,6 +25,7 @@ I18nManager="*res://scripts/i18n_manager.gd"
 Haptics="*res://scripts/haptics.gd"
 AudioManager="*res://scripts/audio_manager.gd"
 PortraitCatalog="*res://scripts/portrait_catalog.gd"
+OnlineClient="*res://scripts/online_client.gd"
 
 [display]
 

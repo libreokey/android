@@ -1,8 +1,9 @@
 //! Godot 4 GDExtension entry point exposing `libreokey-core`, `libreokey-classic`,
-//! `libreokey-101`, `libreokey-view`, `libreokey-ai`, and `libreokey-tutorial` to the
-//! LibreOkey Android client.
+//! `libreokey-101`, `libreokey-view`, `libreokey-ai`, `libreokey-tutorial`,
+//! `libreokey-protocol`, and `libreokey-achievements` to the LibreOkey Android client.
 
 pub mod bridge;
+pub mod online;
 pub mod session;
 pub mod tutorial;
 
@@ -14,8 +15,10 @@ struct LibreOkeyAndroidExtension;
 unsafe impl ExtensionLibrary for LibreOkeyAndroidExtension {}
 
 /// Godot-accessible bridge wrapping pure-Rust `libreokey-core`, `libreokey-classic`,
-/// `libreokey-101`, `libreokey-view`, `libreokey-ai`, and `libreokey-tutorial` domain operations,
-/// live local/Single-Player/Hotseat table sessions, and interactive touch tutorials.
+/// `libreokey-101`, `libreokey-view`, `libreokey-ai`, `libreokey-tutorial`,
+/// `libreokey-protocol`, and `libreokey-achievements` domain operations,
+/// live local/Single-Player/Hotseat table sessions, interactive touch tutorials,
+/// and online multiplayer protocol/PoW/quick-chat/achievement helpers.
 #[derive(GodotClass)]
 #[class(base=RefCounted, init)]
 pub struct LibreOkeyBridge {
@@ -294,6 +297,63 @@ impl LibreOkeyBridge {
     #[func]
     pub fn reset_tutorial_json(&mut self) -> GString {
         let json = self.tutorial.reset_tutorial_json();
+        GString::from(json.as_str())
+    }
+
+    /// Solves the server's deterministic SHA-256 registration Proof-of-Work challenge for
+    /// `(username, difficulty)` matching `libreokey:register_pow:v1:{username_normalized}:{nonce}`.
+    #[func]
+    pub fn solve_registration_pow(&self, username: GString, difficulty: i32) -> GString {
+        let user = username.to_string();
+        let json = online::solve_registration_pow_json(&user, difficulty);
+        GString::from(json.as_str())
+    }
+
+    /// Validates and wraps a `ClientMessage` JSON payload in a versioned `ClientEnvelope`.
+    #[func]
+    pub fn encode_client_envelope_json(&self, request_id: i64, message_json: GString) -> GString {
+        let payload = message_json.to_string();
+        let json = online::encode_client_envelope_json(request_id, &payload);
+        GString::from(json.as_str())
+    }
+
+    /// Decodes and protocol-version-validates a raw incoming `ServerEnvelope` JSON frame.
+    #[func]
+    pub fn decode_server_envelope_json(&self, raw_json: GString) -> GString {
+        let raw = raw_json.to_string();
+        let json = online::decode_server_envelope_json(&raw);
+        GString::from(json.as_str())
+    }
+
+    /// Returns all 12 curated non-toxic Quick Chat (`Kalıp Sohbet`) phrases and cooldown metadata.
+    #[func]
+    pub fn list_quick_chat_phrases_json(&self) -> GString {
+        let json = online::list_quick_chat_phrases_json();
+        GString::from(json.as_str())
+    }
+
+    /// Returns all 27 built-in achievement definitions from `libreokey-achievements`.
+    #[func]
+    pub fn list_achievements_catalog_json(&self) -> GString {
+        let json = online::list_achievements_catalog_json();
+        GString::from(json.as_str())
+    }
+
+    /// Validates and normalizes an `OKY-XXXX` friend-table room code, rejecting ambiguous chars.
+    #[func]
+    pub fn validate_room_code(&self, code: GString) -> GString {
+        let raw = code.to_string();
+        let json = online::validate_room_code_json(&raw);
+        GString::from(json.as_str())
+    }
+
+    /// Projects a zero-leakage online `PlayerView` + optional `TableSnapshot` JSON into the
+    /// unified table snapshot schema consumed by `game_table.gd`.
+    #[func]
+    pub fn project_online_view_json(&self, view_json: GString, table_json: GString) -> GString {
+        let view = view_json.to_string();
+        let table = table_json.to_string();
+        let json = online::project_online_view_json(&view, &table);
         GString::from(json.as_str())
     }
 }

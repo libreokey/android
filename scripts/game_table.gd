@@ -28,6 +28,7 @@ const GUARD_MODE_BLOCK := "block"
 const GUARD_MODE_OFF := "off"
 
 const LOBBY_SCENE_PATH := "res://scenes/main.tscn"
+const ONLINE_LOBBY_SCENE_PATH := "res://scenes/online_lobby.tscn"
 const LAUNCH_META_KEY := &"libreokey_launch_config"
 const AI_TURN_DELAY_SEC := 0.42
 
@@ -107,6 +108,15 @@ const AI_TURN_DELAY_SEC := 0.42
 @onready var lang_en_button: Button = %LangEnButton
 @onready var settings_close_button: Button = %SettingsCloseButton
 
+@onready var online_reconnect_banner: PanelContainer = %OnlineReconnectBanner
+@onready var online_reconnect_label: Label = %OnlineReconnectLabel
+@onready var quick_chat_toast_panel: PanelContainer = %QuickChatToastPanel
+@onready var quick_chat_toast_label: Label = %QuickChatToastLabel
+@onready var achievement_toast_panel: PanelContainer = %AchievementToastPanel
+@onready var achievement_toast_title_label: Label = %AchievementToastTitleLabel
+@onready var achievement_toast_body_label: Label = %AchievementToastBodyLabel
+@onready var quick_chat_fab_button: Button = %QuickChatFabButton
+@onready var quick_chat_sheet: QuickChatSheet = %QuickChatSheet
 @onready var hotseat_curtain: HotseatCurtain = %HotseatCurtain
 @onready var win_celebration: WinCelebration = %WinCelebration
 
@@ -133,6 +143,11 @@ var _pending_guard_report: Dictionary = {}
 var _last_hint_payload: Dictionary = {}
 var _ai_turn_timer: Timer = null
 var _celebration_shown_for_round: bool = false
+var _online_reconnecting: bool = false
+var _online_rack_slots: Array = [] # 2 rows of tile_id (int) or -1
+var _chat_toast_timer: Timer = null
+var _achievement_toast_timer: Timer = null
+var _achievement_toast_tween: Tween = null
 
 
 func _ready() -> void:
@@ -140,6 +155,7 @@ func _ready() -> void:
 	_read_launch_config()
 	_init_bridge()
 	_init_ai_timer()
+	_init_online_toast_timers()
 	_apply_styles()
 	_apply_touch_target_minimums()
 	_apply_safe_area()
@@ -151,6 +167,28 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and is_node_ready():
 		_apply_safe_area()
+
+
+func _exit_tree() -> void:
+	_disconnect_online_signals()
+
+
+func _is_online_mode() -> bool:
+	return _session_mode == "online"
+
+
+func _init_online_toast_timers() -> void:
+	_chat_toast_timer = Timer.new()
+	_chat_toast_timer.one_shot = true
+	_chat_toast_timer.wait_time = 3.5
+	_chat_toast_timer.timeout.connect(func() -> void: quick_chat_toast_panel.visible = false)
+	add_child(_chat_toast_timer)
+
+	_achievement_toast_timer = Timer.new()
+	_achievement_toast_timer.one_shot = true
+	_achievement_toast_timer.wait_time = 4.5
+	_achievement_toast_timer.timeout.connect(_hide_achievement_toast)
+	add_child(_achievement_toast_timer)
 
 
 func _init_bridge() -> void:
@@ -195,6 +233,12 @@ func _apply_styles() -> void:
 	hint_banner_panel.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_WARN))
 	guard_sheet.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.ACCENT_ERROR))
 	settings_sheet.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(ThemeManager.UI_SURFACE_ELEVATED))
+	online_reconnect_banner.add_theme_stylebox_override("panel", ThemeManager.make_tile_stylebox(ThemeManager.ACCENT_WARN, 2, Color(0.28, 0.22, 0.12, 0.95)))
+	quick_chat_toast_panel.add_theme_stylebox_override("panel", ThemeManager.make_tile_stylebox(ThemeManager.ACCENT_INFO, 2, Color(0.14, 0.20, 0.28, 0.96)))
+	achievement_toast_panel.add_theme_stylebox_override("panel", ThemeManager.make_tile_stylebox(ThemeManager.ACCENT_WARN, 2, Color(0.20, 0.17, 0.10, 0.97)))
+	var fab_style := ThemeManager.make_tile_stylebox(ThemeManager.ACCENT_INFO, 2, Color(0.15, 0.25, 0.34, 0.95))
+	fab_style.set_corner_radius_all(28)
+	quick_chat_fab_button.add_theme_stylebox_override("normal", fab_style)
 
 
 func _apply_safe_area() -> void:
@@ -235,6 +279,7 @@ func _apply_touch_target_minimums() -> void:
 		lang_tr_button,
 		lang_en_button,
 		settings_close_button,
+		quick_chat_fab_button,
 	]
 	for control: Control in buttons:
 		ThemeManager.apply_min_touch_size(control)
@@ -308,6 +353,9 @@ func _connect_signals() -> void:
 	ThemeManager.theme_changed.connect(_on_theme_changed)
 	Haptics.haptics_changed.connect(_on_haptics_changed)
 	AudioManager.audio_settings_changed.connect(_on_audio_settings_changed)
+	quick_chat_fab_button.pressed.connect(_on_quick_chat_fab_pressed)
+	if _is_online_mode():
+		_connect_online_signals()
 
 
 func _start_session() -> void:
@@ -319,6 +367,20 @@ func _start_session() -> void:
 	win_celebration.hide_celebration()
 	guard_modal_overlay.visible = false
 	hotseat_curtain.hide_curtain()
+
+	if _is_online_mode():
+		hint_button.visible = false
+		new_round_button.visible = false
+		quick_chat_fab_button.visible = true
+		_online_rack_slots.clear()
+		_refresh_translations()
+		_hydrate_online_snapshot()
+		return
+
+	hint_button.visible = true
+	new_round_button.visible = true
+	quick_chat_fab_button.visible = false
+	online_reconnect_banner.visible = false
 
 	if _bridge == null:
 		_set_banner(tr("ui.bridge_unavailable"), ThemeManager.ACCENT_WARN)
@@ -350,6 +412,8 @@ func _is_human_interactive() -> bool:
 		return false
 	if bool(_snapshot.get("is_finished", false)):
 		return false
+	if _is_online_mode():
+		return (not _online_reconnecting) and bool(_snapshot.get("is_my_turn", false))
 	if bool(_snapshot.get("requires_curtain", false)):
 		return false
 	return str(_snapshot.get("current_seat_kind", "human")) == "human"
@@ -393,6 +457,10 @@ func _refresh_curtain_and_ai_turn() -> void:
 		return
 
 	hotseat_curtain.hide_curtain()
+
+	if _is_online_mode():
+		rack_view.set_interactive(not _online_reconnecting)
+		return
 
 	if current_kind == "ai":
 		rack_view.set_interactive(false)
@@ -581,6 +649,10 @@ func _refresh_hud() -> void:
 		session_tag = " • " + tr("lobby.hotseat_badge")
 	elif s_mode == "single_player":
 		session_tag = " • %s (%s)" % [tr("lobby.single_player_badge"), tr("ai.difficulty." + ai_diff)]
+	elif s_mode == "online":
+		var tbl := OnlineClient.get_current_table()
+		var code := str(tbl.get("room_code", ""))
+		session_tag = (" • %s (%s)" % [tr("online.table.badge"), code]) if not code.is_empty() else (" • " + tr("online.table.badge"))
 	session_title_label.text = "%s • %s%s" % [variant_name, mode_name, session_tag]
 
 	var seat_key := str(_snapshot.get("current_turn", "south"))
@@ -667,6 +739,17 @@ func _refresh_seats_strip() -> void:
 			detail += " • %s" % opened_tag
 			if penalty > 0:
 				detail += " • +%d" % penalty
+
+		if _is_online_mode():
+			var conn_states := OnlineClient.get_seat_connection_states()
+			var conn_badge := _format_seat_connection_badge(conn_states.get(seat_key, {}))
+			if not conn_badge.is_empty():
+				detail += "\n" + conn_badge
+			var badge_var: Variant = entry.get("rarest_badge", null)
+			if badge_var is Dictionary and not badge_var.is_empty():
+				var badge_txt := OnlineClient.format_rarest_badge_label(badge_var)
+				if not badge_txt.is_empty():
+					detail += "\n" + badge_txt
 
 		lbl.text = detail
 		var border := ThemeManager.ACCENT_OK if is_active else ThemeManager.UI_SURFACE_ELEVATED
@@ -793,9 +876,11 @@ func _refresh_action_bar() -> void:
 	var must_discard := phase == "must_discard"
 	var interactive := _is_human_interactive()
 
-	hint_button.disabled = not interactive
-	sort_runs_button.disabled = not interactive
-	sort_sets_button.disabled = not interactive
+	hint_button.visible = not _is_online_mode()
+	hint_button.disabled = (not interactive) or _is_online_mode()
+	var can_sort := (not _snapshot.is_empty() and not bool(_snapshot.get("is_finished", false))) if _is_online_mode() else interactive
+	sort_runs_button.disabled = not can_sort
+	sort_sets_button.disabled = not can_sort
 
 	declare_indicator_button.visible = is_classic
 	declare_indicator_button.disabled = (not interactive) or not bool(_snapshot.get("can_declare_indicator", false))
@@ -1019,24 +1104,43 @@ func _apply_hint_visual_highlights(suggested: Variant) -> void:
 
 
 func _on_draw_stock_pressed() -> void:
-	if _bridge == null or not _is_human_interactive():
+	if not _is_human_interactive():
 		return
 	Haptics.pulse_select()
 	_clear_hint_state()
+	if _is_online_mode():
+		AudioManager.play_draw()
+		_submit_online_action({"type": "draw_from_stock"})
+		return
+	if _bridge == null:
+		return
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("draw_from_stock_json")))
 	_handle_bridge_action_result(parsed, tr("table.banner.drew_stock"), "tile_draw")
 
 
 func _on_draw_discard_pressed() -> void:
-	if _bridge == null or not _is_human_interactive():
+	if not _is_human_interactive():
 		return
 	Haptics.pulse_select()
 	_clear_hint_state()
+	if _is_online_mode():
+		AudioManager.play_draw()
+		_submit_online_action({"type": "draw_from_discard"})
+		return
+	if _bridge == null:
+		return
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("draw_from_discard_json")))
 	_handle_bridge_action_result(parsed, tr("table.banner.drew_discard"), "tile_draw")
 
 
 func _on_sort_pressed(mode: String) -> void:
+	if _is_online_mode():
+		if _snapshot.is_empty():
+			return
+		Haptics.pulse_select()
+		AudioManager.play("tile_sort")
+		_sort_online_rack_locally(mode)
+		return
 	if _bridge == null or not _is_human_interactive():
 		return
 	Haptics.pulse_select()
@@ -1045,9 +1149,16 @@ func _on_sort_pressed(mode: String) -> void:
 
 
 func _on_declare_indicator_pressed() -> void:
-	if _bridge == null or not _is_human_interactive():
+	if not _is_human_interactive():
 		return
 	_clear_hint_state()
+	if _is_online_mode():
+		Haptics.pulse_celebration()
+		AudioManager.play_indicator_declare()
+		_submit_online_action({"type": "declare_indicator"})
+		return
+	if _bridge == null:
+		return
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("declare_indicator_json")))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		Haptics.pulse_celebration()
@@ -1059,9 +1170,16 @@ func _on_declare_indicator_pressed() -> void:
 
 
 func _on_finish_classic_pressed() -> void:
-	if _bridge == null or not _is_human_interactive() or _selected_tile_id < 0:
+	if not _is_human_interactive() or _selected_tile_id < 0:
 		return
 	_clear_hint_state()
+	if _is_online_mode():
+		var tile_id := _selected_tile_id
+		_clear_turn_transient_state()
+		_submit_online_action({"type": "finish_round", "discard_tile": tile_id})
+		return
+	if _bridge == null:
+		return
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("finish_classic_round_json", _selected_tile_id)))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		_clear_turn_transient_state()
@@ -1092,12 +1210,20 @@ func _on_stage_group_pressed() -> void:
 
 
 func _on_open_series_pressed() -> void:
-	if _bridge == null or not _is_human_interactive():
+	if not _is_human_interactive():
 		return
 	var groups := _collect_opening_groups()
 	if groups.is_empty():
 		return
 	_clear_hint_state()
+	if _is_online_mode():
+		Haptics.pulse_celebration()
+		AudioManager.play_meld_open()
+		_clear_turn_transient_state()
+		_submit_online_action({"type": "open_series", "melds": groups})
+		return
+	if _bridge == null:
+		return
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("open_101_series_json", JSON.stringify(groups))))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		var next_snap: Dictionary = parsed.get("snapshot", {})
@@ -1112,7 +1238,7 @@ func _on_open_series_pressed() -> void:
 
 
 func _on_open_pairs_pressed() -> void:
-	if _bridge == null or not _is_human_interactive():
+	if not _is_human_interactive():
 		return
 	var groups := _collect_opening_groups()
 	var pairs: Array = []
@@ -1125,6 +1251,14 @@ func _on_open_pairs_pressed() -> void:
 	if pairs.is_empty():
 		return
 	_clear_hint_state()
+	if _is_online_mode():
+		Haptics.pulse_celebration()
+		AudioManager.play_meld_open()
+		_clear_turn_transient_state()
+		_submit_online_action({"type": "open_pairs", "pairs": pairs})
+		return
+	if _bridge == null:
+		return
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("open_101_pairs_json", JSON.stringify(pairs))))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		var next_snap: Dictionary = parsed.get("snapshot", {})
@@ -1147,7 +1281,19 @@ func _collect_opening_groups() -> Array:
 
 
 func _on_lay_off_button_pressed() -> void:
-	if _bridge == null or not _is_human_interactive() or _selected_tile_id < 0:
+	if not _is_human_interactive() or _selected_tile_id < 0:
+		return
+	if _is_online_mode():
+		var report := _find_online_risk_report(_selected_tile_id)
+		var targets: Array = report.get("playable_targets", [])
+		if not targets.is_empty() and targets[0] is Dictionary:
+			_execute_lay_off(_selected_tile_id, int(targets[0].get("meld_id", 0)), str(targets[0].get("placement", "auto")))
+			return
+		Haptics.pulse_guard_warning()
+		AudioManager.play_guard_warn()
+		_set_banner(tr("table.banner.no_layoff_target"), ThemeManager.ACCENT_WARN)
+		return
+	if _bridge == null:
 		return
 	var guard_raw := str(_bridge.call("check_discard_guard_json", _selected_tile_id))
 	var guard_data: Variant = JSON.parse_string(guard_raw)
@@ -1165,13 +1311,21 @@ func _on_lay_off_button_pressed() -> void:
 
 
 func _on_meld_card_pressed(meld_id: int) -> void:
-	if _bridge == null or not _is_human_interactive() or _selected_tile_id < 0:
+	if not _is_human_interactive() or _selected_tile_id < 0:
 		return
 	_execute_lay_off(_selected_tile_id, meld_id, "auto")
 
 
 func _execute_lay_off(tile_id: int, meld_id: int, placement: String) -> void:
 	_clear_hint_state()
+	if _is_online_mode():
+		Haptics.pulse_celebration()
+		AudioManager.play_meld_open()
+		_clear_turn_transient_state()
+		_submit_online_action({"type": "lay_off", "tile_id": tile_id, "target_meld_id": meld_id, "placement": placement})
+		return
+	if _bridge == null:
+		return
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("lay_off_101_json", tile_id, meld_id, placement)))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		var next_snap: Dictionary = parsed.get("snapshot", {})
@@ -1206,10 +1360,26 @@ func _on_drag_rejected_short_distance() -> void:
 
 
 func _attempt_discard_tile(tile_id: int) -> void:
-	if _bridge == null or tile_id < 0:
+	if tile_id < 0:
 		return
 
 	var is_101 := str(_snapshot.get("variant_id", "classic")) == "okey101"
+	if _is_online_mode():
+		if is_101 and _guard_mode != GUARD_MODE_OFF:
+			var report := _find_online_risk_report(tile_id)
+			if not report.is_empty() and not bool(report.get("is_safe", true)):
+				Haptics.pulse_guard_warning()
+				AudioManager.play_guard_warn()
+				if _guard_mode == GUARD_MODE_BLOCK:
+					_handle_guard_blocked(report)
+					return
+				_open_guard_warn_sheet(tile_id, report)
+				return
+		_commit_discard(tile_id, _guard_mode == GUARD_MODE_OFF)
+		return
+
+	if _bridge == null:
+		return
 	if is_101 and _guard_mode != GUARD_MODE_OFF:
 		var check_raw := str(_bridge.call("check_discard_guard_json", tile_id))
 		var check_data: Variant = JSON.parse_string(check_raw)
@@ -1307,6 +1477,12 @@ func _on_guard_force_discard_pressed() -> void:
 
 func _commit_discard(tile_id: int, force: bool) -> void:
 	_clear_hint_state()
+	if _is_online_mode():
+		Haptics.pulse_discard_confirm()
+		AudioManager.play_discard()
+		_clear_turn_transient_state()
+		_submit_online_action({"type": "discard", "tile_id": tile_id})
+		return
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("discard_tile_json", tile_id, force)))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		var next_snap: Dictionary = parsed.get("snapshot", {})
@@ -1336,6 +1512,9 @@ func _on_rack_multi_selection_changed(_tile_ids: Array[int]) -> void:
 
 
 func _on_rack_slot_move_requested(from_row: int, from_col: int, to_row: int, to_col: int) -> void:
+	if _is_online_mode():
+		_move_online_rack_slot(from_row, from_col, to_row, to_col)
+		return
 	if _bridge == null or not _is_human_interactive():
 		return
 	var parsed: Variant = JSON.parse_string(str(_bridge.call("move_rack_tile_json", from_row, from_col, to_row, to_col)))
@@ -1374,6 +1553,10 @@ func _on_back_to_lobby_pressed() -> void:
 		_ai_turn_timer.stop()
 	Haptics.pulse_select()
 	AudioManager.play_select()
+	if _is_online_mode():
+		OnlineClient.leave_table()
+		get_tree().change_scene_to_file(ONLINE_LOBBY_SCENE_PATH)
+		return
 	get_tree().change_scene_to_file(LOBBY_SCENE_PATH)
 
 
@@ -1513,3 +1696,340 @@ func _save_user_settings() -> void:
 	cfg.set_value(SECTION_CONTROLS, KEY_DISCARD_MODE, _discard_mode)
 	cfg.set_value(SECTION_OKEY101, KEY_GUARD_MODE, _guard_mode)
 	cfg.save(SETTINGS_PATH)
+
+
+# ------------------------------------------------------------------------------
+# Online Multiplayer Sync, Local Rack Layout, Quick Chat & Achievement Toasts
+# ------------------------------------------------------------------------------
+
+func _connect_online_signals() -> void:
+	OnlineClient.match_state_synced.connect(_on_online_match_state_synced)
+	OnlineClient.table_reconnected.connect(_on_online_table_reconnected)
+	OnlineClient.table_updated.connect(_on_online_table_updated)
+	OnlineClient.table_left.connect(_on_online_table_left)
+	OnlineClient.player_connection_changed.connect(_on_online_player_connection_changed)
+	OnlineClient.quick_chat_received.connect(_on_online_quick_chat_received)
+	OnlineClient.achievements_unlocked.connect(_on_online_achievements_unlocked)
+	OnlineClient.reconnecting_changed.connect(_on_online_reconnecting_changed)
+	OnlineClient.protocol_error.connect(_on_online_protocol_error)
+
+
+func _disconnect_online_signals() -> void:
+	if OnlineClient.match_state_synced.is_connected(_on_online_match_state_synced):
+		OnlineClient.match_state_synced.disconnect(_on_online_match_state_synced)
+	if OnlineClient.table_reconnected.is_connected(_on_online_table_reconnected):
+		OnlineClient.table_reconnected.disconnect(_on_online_table_reconnected)
+	if OnlineClient.table_updated.is_connected(_on_online_table_updated):
+		OnlineClient.table_updated.disconnect(_on_online_table_updated)
+	if OnlineClient.table_left.is_connected(_on_online_table_left):
+		OnlineClient.table_left.disconnect(_on_online_table_left)
+	if OnlineClient.player_connection_changed.is_connected(_on_online_player_connection_changed):
+		OnlineClient.player_connection_changed.disconnect(_on_online_player_connection_changed)
+	if OnlineClient.quick_chat_received.is_connected(_on_online_quick_chat_received):
+		OnlineClient.quick_chat_received.disconnect(_on_online_quick_chat_received)
+	if OnlineClient.achievements_unlocked.is_connected(_on_online_achievements_unlocked):
+		OnlineClient.achievements_unlocked.disconnect(_on_online_achievements_unlocked)
+	if OnlineClient.reconnecting_changed.is_connected(_on_online_reconnecting_changed):
+		OnlineClient.reconnecting_changed.disconnect(_on_online_reconnecting_changed)
+	if OnlineClient.protocol_error.is_connected(_on_online_protocol_error):
+		OnlineClient.protocol_error.disconnect(_on_online_protocol_error)
+
+
+func _hydrate_online_snapshot() -> void:
+	var snap := OnlineClient.project_current_view_snapshot()
+	if snap.is_empty():
+		_set_banner(tr("online.table.waiting_sync"), ThemeManager.ACCENT_INFO)
+		return
+	_reconcile_online_rack_layout(snap)
+	_apply_snapshot(snap)
+	if bool(snap.get("is_my_turn", false)):
+		_set_banner(tr("online.table.your_turn"), ThemeManager.ACCENT_OK)
+	else:
+		var active_name := str(snap.get("current_seat_name", tr("seat." + str(snap.get("current_turn", "south")))))
+		_set_banner(tr("online.table.waiting_turn") % active_name, ThemeManager.ACCENT_INFO)
+
+
+func _submit_online_action(action_payload: Dictionary) -> void:
+	var variant := str(_snapshot.get("variant_id", _variant_id))
+	var sent := false
+	if variant == "okey101":
+		sent = OnlineClient.submit_okey101_action(action_payload)
+	else:
+		sent = OnlineClient.submit_classic_action(action_payload)
+	if not sent:
+		_set_banner(tr("online.status.reconnecting"), ThemeManager.ACCENT_WARN)
+
+
+func _find_online_risk_report(tile_id: int) -> Dictionary:
+	for entry: Variant in _snapshot.get("risky_discards", []):
+		if entry is Dictionary and int(entry.get("tile_id", -1)) == tile_id:
+			return entry
+	return {}
+
+
+func _reconcile_online_rack_layout(snap: Dictionary) -> void:
+	var rack_var: Variant = snap.get("rack", {})
+	if not (rack_var is Dictionary):
+		return
+	var rack: Dictionary = rack_var
+	var rows := int(rack.get("rows", 2))
+	var cols := int(rack.get("cols", 14))
+	var server_rows: Variant = rack.get("slots", [])
+	if not (server_rows is Array):
+		return
+
+	# Collect authoritative tile dicts keyed by tile id.
+	var tiles_by_id: Dictionary = {}
+	var ordered_ids: Array[int] = []
+	for r_entry: Variant in server_rows:
+		if r_entry is Array:
+			for slot: Variant in r_entry:
+				if slot is Dictionary:
+					var tid := int(slot.get("id", -1))
+					if tid >= 0:
+						tiles_by_id[tid] = slot
+						ordered_ids.append(tid)
+
+	# Initialize or resize local slot matrix.
+	if _online_rack_slots.size() != rows or (_online_rack_slots.size() > 0 and (_online_rack_slots[0] as Array).size() != cols):
+		_online_rack_slots.clear()
+		for _r in range(rows):
+			var row_ids: Array = []
+			for _c in range(cols):
+				row_ids.append(-1)
+			_online_rack_slots.append(row_ids)
+		var idx := 0
+		for r in range(rows):
+			for c in range(cols):
+				if idx < ordered_ids.size():
+					_online_rack_slots[r][c] = ordered_ids[idx]
+					idx += 1
+	else:
+		var placed: Dictionary = {}
+		for r in range(rows):
+			for c in range(cols):
+				var tid := int(_online_rack_slots[r][c])
+				if tid >= 0 and tiles_by_id.has(tid) and not placed.has(tid):
+					placed[tid] = true
+				else:
+					_online_rack_slots[r][c] = -1
+		# Insert newly drawn tiles into the first open slots.
+		for tid: int in ordered_ids:
+			if placed.has(tid):
+				continue
+			var inserted := false
+			for r in range(rows):
+				for c in range(cols):
+					if int(_online_rack_slots[r][c]) < 0:
+						_online_rack_slots[r][c] = tid
+						placed[tid] = true
+						inserted = true
+						break
+				if inserted:
+					break
+
+	# Rebuild snap["rack"]["slots"] using the user's arranged slots.
+	var rebuilt_rows: Array = []
+	for r in range(rows):
+		var out_row: Array = []
+		for c in range(cols):
+			var tid := int(_online_rack_slots[r][c])
+			out_row.append(tiles_by_id[tid] if tid >= 0 and tiles_by_id.has(tid) else null)
+		rebuilt_rows.append(out_row)
+	rack["slots"] = rebuilt_rows
+
+
+func _move_online_rack_slot(from_row: int, from_col: int, to_row: int, to_col: int) -> void:
+	if from_row < 0 or from_row >= _online_rack_slots.size() or to_row < 0 or to_row >= _online_rack_slots.size():
+		return
+	var src_row: Array = _online_rack_slots[from_row]
+	var dst_row: Array = _online_rack_slots[to_row]
+	if from_col < 0 or from_col >= src_row.size() or to_col < 0 or to_col >= dst_row.size():
+		return
+	var tmp: int = int(src_row[from_col])
+	src_row[from_col] = int(dst_row[to_col])
+	dst_row[to_col] = tmp
+	_reconcile_online_rack_layout(_snapshot)
+	_refresh_rack()
+
+
+func _sort_online_rack_locally(mode: String) -> void:
+	var rack_var: Variant = _snapshot.get("rack", {})
+	if not (rack_var is Dictionary):
+		return
+	var rack: Dictionary = rack_var
+	var tiles: Array = []
+	for r_entry: Variant in rack.get("slots", []):
+		if r_entry is Array:
+			for slot: Variant in r_entry:
+				if slot is Dictionary:
+					tiles.append(slot)
+	var color_rank := {"red": 0, "yellow": 1, "blue": 2, "black": 3}
+	tiles.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_okey := bool(a.get("is_real_okey", false))
+		var b_okey := bool(b.get("is_real_okey", false))
+		if a_okey != b_okey:
+			return not a_okey
+		var ca := int(color_rank.get(str(a.get("color", "black")), 4))
+		var cb := int(color_rank.get(str(b.get("color", "black")), 4))
+		var na := int(a.get("number", 0))
+		var nb := int(b.get("number", 0))
+		if mode == "sets":
+			if na != nb:
+				return na < nb
+			return ca < cb
+		if ca != cb:
+			return ca < cb
+		return na < nb
+	)
+	var rows := int(rack.get("rows", 2))
+	var cols := int(rack.get("cols", 14))
+	_online_rack_slots.clear()
+	var idx := 0
+	for _r in range(rows):
+		var row_ids: Array = []
+		for _c in range(cols):
+			if idx < tiles.size():
+				row_ids.append(int((tiles[idx] as Dictionary).get("id", -1)))
+				idx += 1
+			else:
+				row_ids.append(-1)
+		_online_rack_slots.append(row_ids)
+	_reconcile_online_rack_layout(_snapshot)
+	_refresh_rack()
+
+
+func _format_seat_connection_badge(status_var: Variant) -> String:
+	if not (status_var is Dictionary) or status_var.is_empty():
+		return ""
+	var st := str(status_var.get("status", "connected"))
+	match st:
+		"disconnected_grace":
+			return "⚠ " + tr("online.conn.disconnected_grace")
+		"ai_takeover":
+			return "🤖 " + tr("online.conn.ai_takeover")
+		"reclaimed":
+			return "✓ " + tr("online.conn.reclaimed")
+		_:
+			return ""
+
+
+func _on_online_match_state_synced(_payload: Dictionary) -> void:
+	_hydrate_online_snapshot()
+
+
+func _on_online_table_reconnected(_payload: Dictionary) -> void:
+	_online_reconnecting = false
+	online_reconnect_banner.visible = false
+	Haptics.pulse_select()
+	AudioManager.play_select()
+	_set_banner(tr("online.reconnect.reclaimed"), ThemeManager.ACCENT_OK)
+	_hydrate_online_snapshot()
+
+
+func _on_online_table_updated(_table: Dictionary) -> void:
+	_refresh_seats_strip()
+
+
+func _on_online_table_left(_table_id: String) -> void:
+	if get_tree() != null:
+		get_tree().change_scene_to_file(ONLINE_LOBBY_SCENE_PATH)
+
+
+func _on_online_reconnecting_changed(is_reconnecting: bool, attempt: int, next_retry_sec: float, _reason: String) -> void:
+	_online_reconnecting = is_reconnecting
+	online_reconnect_banner.visible = is_reconnecting
+	if is_reconnecting:
+		online_reconnect_label.text = tr("online.reconnect.banner") % [attempt, int(ceilf(next_retry_sec))]
+	_refresh_center_piles()
+	_refresh_action_bar()
+
+
+func _on_online_player_connection_changed(payload: Dictionary) -> void:
+	var seat_key := str(payload.get("seat", ""))
+	var status_var: Variant = payload.get("status", {})
+	var seat_name := _seat_display_name(seat_key)
+	if status_var is Dictionary:
+		var st := str(status_var.get("status", ""))
+		match st:
+			"disconnected_grace":
+				online_reconnect_banner.visible = true
+				online_reconnect_label.text = tr("online.conn.banner_grace") % seat_name
+			"ai_takeover":
+				online_reconnect_banner.visible = true
+				online_reconnect_label.text = tr("online.conn.banner_ai_takeover") % seat_name
+			"reclaimed":
+				online_reconnect_banner.visible = false
+				_set_banner(tr("online.conn.banner_reclaimed") % seat_name, ThemeManager.ACCENT_OK)
+	_refresh_seats_strip()
+
+
+func _on_online_protocol_error(err: Dictionary) -> void:
+	Haptics.pulse_guard_warning()
+	AudioManager.play_guard_warn()
+	_set_banner(OnlineClient.format_protocol_error(err), ThemeManager.ACCENT_ERROR)
+
+
+func _on_quick_chat_fab_pressed() -> void:
+	Haptics.pulse_select()
+	AudioManager.play_select()
+	var names: Dictionary = {}
+	for s: String in ["south", "east", "north", "west"]:
+		names[s] = _seat_display_name(s)
+	var viewer := str(_snapshot.get("viewer_seat", OnlineClient.get_your_seat()))
+	quick_chat_sheet.open_sheet(viewer, names)
+
+
+func _on_online_quick_chat_received(payload: Dictionary) -> void:
+	var sender_name := str(payload.get("from_username", ""))
+	var from_seat := str(payload.get("from_seat", ""))
+	if sender_name.is_empty():
+		sender_name = _seat_display_name(from_seat)
+	var phrase_id := str(payload.get("phrase", ""))
+	var phrase_key := "quick_chat." + phrase_id
+	var phrase_text := tr(phrase_key)
+	quick_chat_toast_label.text = "💬 %s: %s" % [sender_name, phrase_text]
+	quick_chat_toast_panel.visible = true
+	AudioManager.play_select()
+	if _chat_toast_timer != null:
+		_chat_toast_timer.start()
+
+
+func _on_online_achievements_unlocked(payload: Dictionary) -> void:
+	var unlocks: Variant = payload.get("unlocks", [])
+	if not (unlocks is Array) or unlocks.is_empty():
+		return
+	var titles: PackedStringArray = []
+	for entry: Variant in unlocks:
+		if entry is Dictionary:
+			var ach_id := str(entry.get("achievement_id", entry.get("id", "")))
+			if not ach_id.is_empty():
+				titles.append(tr("achievement.%s.title" % ach_id))
+	if titles.is_empty():
+		return
+
+	Haptics.pulse_select()
+	AudioManager.play_meld_open()
+	achievement_toast_title_label.text = "★ " + tr("online.achievements.unlocked_toast")
+	achievement_toast_body_label.text = " • ".join(titles)
+	achievement_toast_panel.visible = true
+	achievement_toast_panel.modulate.a = 0.0
+	achievement_toast_panel.position.y = 112.0
+	if _achievement_toast_tween != null and _achievement_toast_tween.is_valid():
+		_achievement_toast_tween.kill()
+	_achievement_toast_tween = create_tween()
+	_achievement_toast_tween.set_parallel(true)
+	_achievement_toast_tween.tween_property(achievement_toast_panel, "modulate:a", 1.0, 0.22)
+	_achievement_toast_tween.tween_property(achievement_toast_panel, "position:y", 128.0, 0.22)
+	if _achievement_toast_timer != null:
+		_achievement_toast_timer.start()
+
+
+func _hide_achievement_toast() -> void:
+	if not achievement_toast_panel.visible:
+		return
+	if _achievement_toast_tween != null and _achievement_toast_tween.is_valid():
+		_achievement_toast_tween.kill()
+	_achievement_toast_tween = create_tween()
+	_achievement_toast_tween.tween_property(achievement_toast_panel, "modulate:a", 0.0, 0.25)
+	_achievement_toast_tween.finished.connect(func() -> void: achievement_toast_panel.visible = false)
