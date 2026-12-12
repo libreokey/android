@@ -148,6 +148,11 @@ var _online_rack_slots: Array = [] # 2 rows of tile_id (int) or -1
 var _chat_toast_timer: Timer = null
 var _achievement_toast_timer: Timer = null
 var _achievement_toast_tween: Tween = null
+var _online_telemetry_enabled: bool = false
+var _online_telemetry_table_id: String = ""
+var _online_turn_started_ms: int = 0
+var _online_turn_tracked_seq: int = -1
+var _active_touch_downs: Dictionary = {} # touch_index (int) -> down_timestamp_ms (int)
 
 
 func _ready() -> void:
@@ -170,7 +175,31 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	if _is_online_mode() and _online_telemetry_enabled:
+		_reset_online_telemetry_state(true)
 	_disconnect_online_signals()
+
+
+func _input(event: InputEvent) -> void:
+	# Strictly online-only mobile touch telemetry: offline single-player, hotseat,
+	# tutorial, and private friend_table sessions drop all touch events immediately.
+	if not (_is_online_mode() and _online_telemetry_enabled):
+		return
+	if event is InputEventScreenTouch:
+		var touch_event: InputEventScreenTouch = event
+		var now_ms := Time.get_ticks_msec()
+		if touch_event.pressed:
+			_active_touch_downs[touch_event.index] = now_ms
+			return
+		var down_ms := int(_active_touch_downs.get(touch_event.index, now_ms))
+		_active_touch_downs.erase(touch_event.index)
+		var contact_ms := clampi(now_ms - down_ms, 0, 60000)
+		var vp_size := get_viewport_rect().size
+		if vp_size.x <= 0.0 or vp_size.y <= 0.0:
+			return
+		var x_norm := clampf(touch_event.position.x / vp_size.x, 0.0, 1.0)
+		var y_norm := clampf(touch_event.position.y / vp_size.y, 0.0, 1.0)
+		OnlineClient.record_online_touch_sample(x_norm, y_norm, now_ms, contact_ms, -1.0)
 
 
 func _is_online_mode() -> bool:
@@ -373,10 +402,12 @@ func _start_session() -> void:
 		new_round_button.visible = false
 		quick_chat_fab_button.visible = true
 		_online_rack_slots.clear()
+		_ensure_online_telemetry_started()
 		_refresh_translations()
 		_hydrate_online_snapshot()
 		return
 
+	_reset_online_telemetry_state(false)
 	hint_button.visible = true
 	new_round_button.visible = true
 	quick_chat_fab_button.visible = false
@@ -1554,6 +1585,7 @@ func _on_back_to_lobby_pressed() -> void:
 	Haptics.pulse_select()
 	AudioManager.play_select()
 	if _is_online_mode():
+		_reset_online_telemetry_state(true)
 		OnlineClient.leave_table()
 		get_tree().change_scene_to_file(ONLINE_LOBBY_SCENE_PATH)
 		return
@@ -1735,16 +1767,61 @@ func _disconnect_online_signals() -> void:
 		OnlineClient.protocol_error.disconnect(_on_online_protocol_error)
 
 
+func _ensure_online_telemetry_started() -> void:
+	if not _is_online_mode():
+		_reset_online_telemetry_state(false)
+		return
+	var tbl := OnlineClient.get_current_table()
+	var table_id := OnlineClient.get_active_table_id()
+	var seat := OnlineClient.get_your_seat()
+	var table_kind := str(tbl.get("kind", ""))
+	if table_kind.is_empty():
+		var q_state := OnlineClient.get_ranked_queue_state()
+		if str(q_state.get("status", "")) == "matched" and str(q_state.get("table_id", "")) == table_id:
+			table_kind = "ranked"
+	if table_id.is_empty() or seat.is_empty() or table_kind.is_empty() or table_kind == "friend_table":
+		if _online_telemetry_enabled:
+			_reset_online_telemetry_state(false)
+		return
+	if _online_telemetry_enabled and _online_telemetry_table_id == table_id and OnlineClient.is_online_telemetry_active():
+		return
+	_online_telemetry_enabled = OnlineClient.begin_online_match_telemetry(table_id, table_id, seat, table_kind)
+	_online_telemetry_table_id = table_id if _online_telemetry_enabled else ""
+
+
+func _reset_online_telemetry_state(flush_first: bool) -> void:
+	var should_flush := flush_first and _online_telemetry_enabled and _is_online_mode()
+	_online_telemetry_enabled = false
+	_online_telemetry_table_id = ""
+	_online_turn_started_ms = 0
+	_online_turn_tracked_seq = -1
+	_active_touch_downs.clear()
+	OnlineClient.stop_online_match_telemetry(should_flush)
+
+
 func _hydrate_online_snapshot() -> void:
+	_ensure_online_telemetry_started()
 	var snap := OnlineClient.project_current_view_snapshot()
 	if snap.is_empty():
 		_set_banner(tr("online.table.waiting_sync"), ThemeManager.ACCENT_INFO)
 		return
 	_reconcile_online_rack_layout(snap)
 	_apply_snapshot(snap)
-	if bool(snap.get("is_my_turn", false)):
+	var is_finished := bool(snap.get("is_finished", false))
+	var is_my_turn := bool(snap.get("is_my_turn", false))
+	if is_finished:
+		_online_turn_started_ms = 0
+		_online_turn_tracked_seq = -1
+		if _online_telemetry_enabled:
+			OnlineClient.flush_online_match_telemetry(true)
+	elif is_my_turn:
+		var cur_seq := OnlineClient.get_turn_seq()
+		if _online_turn_started_ms <= 0 or cur_seq != _online_turn_tracked_seq:
+			_online_turn_started_ms = Time.get_ticks_msec()
+			_online_turn_tracked_seq = cur_seq
 		_set_banner(tr("online.table.your_turn"), ThemeManager.ACCENT_OK)
 	else:
+		_online_turn_started_ms = 0
 		var active_name := str(snap.get("current_seat_name", tr("seat." + str(snap.get("current_turn", "south")))))
 		_set_banner(tr("online.table.waiting_turn") % active_name, ThemeManager.ACCENT_INFO)
 
@@ -1758,6 +1835,13 @@ func _submit_online_action(action_payload: Dictionary) -> void:
 		sent = OnlineClient.submit_classic_action(action_payload)
 	if not sent:
 		_set_banner(tr("online.status.reconnecting"), ThemeManager.ACCENT_WARN)
+		return
+	if _online_telemetry_enabled:
+		var now_ms := Time.get_ticks_msec()
+		var think_ms := maxi(0, now_ms - _online_turn_started_ms) if _online_turn_started_ms > 0 else 0
+		var action_kind := str(action_payload.get("type", "action"))
+		OnlineClient.record_online_move_timing(OnlineClient.get_turn_seq(), think_ms, action_kind)
+		_online_turn_started_ms = now_ms
 
 
 func _find_online_risk_report(tile_id: int) -> Dictionary:
@@ -1928,10 +2012,12 @@ func _on_online_table_reconnected(_payload: Dictionary) -> void:
 
 
 func _on_online_table_updated(_table: Dictionary) -> void:
+	_ensure_online_telemetry_started()
 	_refresh_seats_strip()
 
 
 func _on_online_table_left(_table_id: String) -> void:
+	_reset_online_telemetry_state(true)
 	if get_tree() != null:
 		get_tree().change_scene_to_file(ONLINE_LOBBY_SCENE_PATH)
 
@@ -1940,6 +2026,8 @@ func _on_online_reconnecting_changed(is_reconnecting: bool, attempt: int, next_r
 	_online_reconnecting = is_reconnecting
 	online_reconnect_banner.visible = is_reconnecting
 	if is_reconnecting:
+		if _online_telemetry_enabled:
+			OnlineClient.flush_online_match_telemetry(true)
 		online_reconnect_label.text = tr("online.reconnect.banner") % [attempt, int(ceilf(next_retry_sec))]
 	_refresh_center_piles()
 	_refresh_action_bar()

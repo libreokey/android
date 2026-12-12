@@ -123,24 +123,40 @@ theme_override_constants/separation = 8
 
 [node name="TabBrowserButton" type="Button" parent="SafeAreaContainer/RootVBox/LobbyTabsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 48)
+custom_minimum_size = Vector2(120, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 button_pressed = true
 text = "Masa Tarayıcısı"
 
-[node name="TabFriendButton" type="Button" parent="SafeAreaContainer/RootVBox/LobbyTabsRow"]
+[node name="TabRankedButton" type="Button" parent="SafeAreaContainer/RootVBox/LobbyTabsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 48)
+custom_minimum_size = Vector2(120, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
-text = "Arkadaş Masası (OKY)"
+text = "Dereceli Kuyruk"
+
+[node name="TabLeaderboardButton" type="Button" parent="SafeAreaContainer/RootVBox/LobbyTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Liderlik Tablosu"
+
+[node name="TabFriendButton" type="Button" parent="SafeAreaContainer/RootVBox/LobbyTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Arkadaş Masası"
 
 [node name="TabWaitingButton" type="Button" parent="SafeAreaContainer/RootVBox/LobbyTabsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(132, 48)
+custom_minimum_size = Vector2(116, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
@@ -241,6 +257,320 @@ horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="TablesListVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/BrowserSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RankedSection" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TrainingTierPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TrainingTierVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/TrainingTierPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TrainingHeaderRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/TrainingTierPanel/TrainingTierVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="TrainingTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/TrainingTierPanel/TrainingTierVBox/TrainingHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "Dereceli Eğitim Kademesi"
+
+[node name="RefreshRankedButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/TrainingTierPanel/TrainingTierVBox/TrainingHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+text = "Yenile"
+
+[node name="TrainingProgressBar" type="ProgressBar" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/TrainingTierPanel/TrainingTierVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+max_value = 10.0
+show_percentage = false
+
+[node name="TrainingProgressLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/TrainingTierPanel/TrainingTierVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "0 / 10 temiz hazırlık maçı"
+autowrap_mode = 3
+
+[node name="SameNetworkNoticeLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/TrainingTierPanel/TrainingTierVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.80, 0.36, 1)
+theme_override_font_sizes/font_size = 12
+text = "Aynı ağdaki veya aynı cihazdaki oyuncular sıralamalı masalarda birlikte oynayamaz."
+autowrap_mode = 3
+
+[node name="RatingsSummaryPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RatingsSummaryVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RatingsSummaryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RatingsTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RatingsSummaryPanel/RatingsSummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Dereceli Puanlarınız (MMR)"
+
+[node name="RatingsGrid" type="GridContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RatingsSummaryPanel/RatingsSummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="RankedQueuePanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RankedQueueVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RankedQueueTitleLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "4 Ladder Dereceli Kuyruk"
+
+[node name="RankedLadderGrid" type="GridContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="LadderClassicSoloButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox/RankedLadderGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Klasik Tekli"
+
+[node name="LadderClassicPartnerButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox/RankedLadderGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Klasik 2v2 Ortili"
+
+[node name="Ladder101SoloButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox/RankedLadderGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "101 Tekli"
+
+[node name="Ladder101PartnerButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox/RankedLadderGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "101 2v2 Ortili"
+
+[node name="DuoControlsVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="QueueModeRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox/DuoControlsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="QueueModeSoloButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox/DuoControlsVBox/QueueModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Tekli Kuyruk"
+
+[node name="QueueModeDuoButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox/DuoControlsVBox/QueueModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "2v2 Ön Hazır Duo"
+
+[node name="DuoPartnerInput" type="LineEdit" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox/DuoControlsVBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+placeholder_text = "Ortak Hesap UUID (ör. 550e8400-e29b-41d4-a716-446655440000)"
+
+[node name="DuoHintLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox/DuoControlsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+text = "Tekli sıralamalarda yalnızca tekil kuyruk açıktır."
+autowrap_mode = 3
+
+[node name="QueueStatusLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Kuyrukta değilsiniz."
+autowrap_mode = 3
+
+[node name="RankedErrorLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.48, 0.44, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+autowrap_mode = 3
+
+[node name="QueueActionsRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="JoinQueueButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox/QueueActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Dereceli Kuyruğa Katıl"
+
+[node name="LeaveQueueButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/RankedSection/RankedQueuePanel/RankedQueueVBox/QueueActionsRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(160, 52)
+layout_mode = 2
+text = "Kuyruktan Çık"
+
+[node name="LeaderboardSection" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LeaderboardFiltersPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LeaderboardFiltersVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection/LeaderboardFiltersPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LbLadderGrid" type="GridContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection/LeaderboardFiltersPanel/LeaderboardFiltersVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="LbClassicSoloButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection/LeaderboardFiltersPanel/LeaderboardFiltersVBox/LbLadderGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Klasik Tekli"
+
+[node name="LbClassicPartnerButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection/LeaderboardFiltersPanel/LeaderboardFiltersVBox/LbLadderGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Klasik 2v2 Ortili"
+
+[node name="Lb101SoloButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection/LeaderboardFiltersPanel/LeaderboardFiltersVBox/LbLadderGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "101 Tekli"
+
+[node name="Lb101PartnerButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection/LeaderboardFiltersPanel/LeaderboardFiltersVBox/LbLadderGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "101 2v2 Ortili"
+
+[node name="LbWindowRow" type="HBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection/LeaderboardFiltersPanel/LeaderboardFiltersVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LbWindow7dButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection/LeaderboardFiltersPanel/LeaderboardFiltersVBox/LbWindowRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "7 Gün"
+
+[node name="LbWindow30dButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection/LeaderboardFiltersPanel/LeaderboardFiltersVBox/LbWindowRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "30 Gün"
+
+[node name="LbWindow365dButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection/LeaderboardFiltersPanel/LeaderboardFiltersVBox/LbWindowRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "365 Gün"
+
+[node name="LbRefreshButton" type="Button" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection/LeaderboardFiltersPanel/LeaderboardFiltersVBox/LbWindowRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+text = "Yenile"
+
+[node name="LbMetaLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection/LeaderboardFiltersPanel/LeaderboardFiltersVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = "Son 7 gün • Minimum 3 maç"
+autowrap_mode = 3
+
+[node name="LbEmptyLabel" type="Label" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.607843, 0.662745, 0.721569, 1)
+theme_override_font_sizes/font_size = 14
+text = "Bu sıralama penceresinde henüz uygun oyuncu yok."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="LbEntriesVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/BodyScroll/BodyVBox/LeaderboardSection"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8

@@ -425,3 +425,54 @@ achievement.singleplayer_hard_ai_win.title,Zor Yapay Zeka Fatihi,Hard AI Conquer
 achievement.singleplayer_hard_ai_win.description,Çevrimdışı tek oyunculu modda Zor AI rakipleri yenin.,Defeat Hard AI opponents in an offline single-player round.
 achievement.tutorial_graduate.title,Öğretici Mezunu,Tutorial Graduate
 achievement.tutorial_graduate.description,Etkileşimli bir öğretici parkurunu tamamlayın.,Complete an interactive tutorial track locally.
+online.lobby.tab_ranked,Dereceli,Ranked
+online.lobby.tab_leaderboard,Liderlik,Leaderboards
+ranked.ladder.classic_solo,Klasik • Tekli,Classic • Solo
+ranked.ladder.classic_partnership,Klasik • 2v2 Ortili,Classic • 2v2 Partnership
+ranked.ladder.okey101_solo,101 Okey • Tekli,101 Okey • Solo
+ranked.ladder.okey101_partnership,101 Okey • 2v2 Ortili,101 Okey • 2v2 Partnership
+ranked.window.7d,7 Gün,7 Days
+ranked.window.30d,30 Gün,30 Days
+ranked.window.365d,365 Gün,365 Days
+ranked.training.title,Dereceli Hazırlık Aşaması (10 Temiz Maç),Ranked Training Tier (10 Clean Matches)
+ranked.training.loading,Hazırlık durumu yükleniyor...,Loading ranked eligibility...
+ranked.training.eligible,Hazırlık tamamlandı (%d/%d temiz maç) — Dereceli kuyruk açık!,Training complete (%d/%d clean matches) — Ranked queue unlocked!
+ranked.training.progress,Hazırlık aşaması: %d/%d temiz maç (%d maç kaldı),Training tier: %d/%d clean matches (%d remaining)
+ranked.training.gated_notice,Dereceli kuyruğa girmek için %d/%d temiz hazırlık maçı tamamlandı; %d maç daha oynayın.,Completed %d/%d clean training matches; play %d more before joining Ranked.
+ranked.policy.same_network_notice,Adil oyun politikası: Aynı ağdaki (Wi-Fi / ortak IP) oyuncular aynı Dereceli masada eşleştirilmez; birlikte oynamak için Arkadaş Masası (OKY-XXXX) kullanın.,Fair-play policy: Players on the same network (Wi-Fi / shared IP) cannot match into the same Ranked table; use a Friend Table (OKY-XXXX) to play together.
+ranked.ratings.title,Dereceli Puanlarım (OpenSkill MMR),My Ranked Ratings (OpenSkill MMR)
+ranked.rating.card_stat,%d MMR • %d maç,%d MMR • %d matches
+ranked.queue.title,Dereceli Kuyruk (4 Basamak),Ranked Queue (4 Ladders)
+ranked.queue.mode_solo,Tekli Kuyruk,Solo Queue
+ranked.queue.mode_duo,Ön-Hazır Duo,Pre-Made Duo
+ranked.queue.join_button,Dereceli Kuyruğa Katıl,Join Ranked Queue
+ranked.queue.leave_button,Kuyruktan Ayrıl,Leave Queue
+ranked.queue.joining,Dereceli kuyruğa katılınıyor...,Joining ranked queue...
+ranked.queue.leaving,Dereceli kuyruktan ayrılınıyor...,Leaving ranked queue...
+ranked.queue.status_idle,Dereceli kuyrukta değilsiniz. Bir basamak seçip başlayın.,Not currently in queue. Pick a ladder to start.
+ranked.queue.status_queued,Kuyrukta: %s (%s) • Sıra %d/%d • %d sn,In queue: %s (%s) • Pos %d/%d • %ds
+ranked.queue.match_found,Eşleşme bulundu (%s)! Masaya bağlanılıyor...,Match found (%s)! Connecting to table...
+ranked.duo.solo_only_hint,Bu basamak yalnızca Tekli kuyruğu destekler.,This ladder supports Solo queue only.
+ranked.duo.partnership_solo_hint,2v2 Ortili basamakta Tekli kuyrukta rastgele bir ortakla eşleştirilirsiniz.,"In 2v2 Partnership Solo queue, you will be paired with a teammate automatically."
+ranked.duo.partner_uuid_hint,Ön-Hazır Duo için ortağınızın hesap UUID kimliğini girin.,Enter your teammate account UUID for Pre-Made Duo queue.
+ranked.duo.partner_placeholder,Ortak Hesap UUID (örn. 00000000-0000-0000-0000-000000000000),Partner Account UUID (e.g. 00000000-0000-0000-0000-000000000000)
+ranked.duo.partner_required,Ön-Hazır Duo için geçerli bir ortak hesap UUID kimliği girin.,Please enter a valid partner account UUID for Pre-Made Duo.
+ranked.status.refreshing,Dereceli veriler güncelleniyor...,Refreshing ranked status...
+ranked.status.updated,Dereceli durum güncellendi.,Ranked status updated.
+ranked.leaderboard.loading,Liderlik tablosu yükleniyor...,Loading leaderboard...
+ranked.leaderboard.loaded,Liderlik tablosu güncellendi (%d uygun oyuncu).,Leaderboard updated (%d eligible players).
+ranked.leaderboard.meta,%s • %s • En az %d maç • %d uygun oyuncu,%s • %s • Min %d matches • %d eligible players
+ranked.leaderboard.empty,Bu zaman aralığında henüz yeterlilik şartını sağlayan oyuncu yok.,No players meet the minimum match threshold for this window yet.
+ranked.leaderboard.row_stats,%dG / %dM • %s%d puan,%dW / %dM • %s%d pts
+ranked.error.generic,Dereceli işlem tamamlanamadı. Lütfen tekrar deneyin.,Ranked request could not be completed. Please try again.
+error.ranked.same_network_restricted,Aynı ağdaki (aynı Wi-Fi veya genel IP) oyuncular aynı Dereceli masada oynayamaz. Birlikte oynamak için Arkadaş Masası (OKY-XXXX) oluşturun.,Players on the same network (same Wi-Fi or public IP) cannot join the same Ranked table. Create a Friend Table (OKY-XXXX) to play together.
+error.ranked.same_device_restricted,Aynı cihazdan birden fazla hesap aynı Dereceli masada eşleştirilemez.,Multiple accounts from the same device cannot be matched into the same Ranked table.
+error.ranked.training_matches_required,Dereceli oyunlara katılmadan önce 10 temiz çevrimiçi hazırlık maçını tamamlamanız gerekiyor.,Complete 10 clean online training matches before joining Ranked play.
+error.ranked.matchmaking_restricted,Dereceli eşleştirme şu anda geçici olarak kısıtlı. Lütfen daha sonra tekrar deneyin veya Arkadaş Masası oynayın.,Ranked matchmaking is temporarily restricted right now. Please try again later or play a Friend Table.
+error.ranked.duo_not_allowed_on_solo_ladder,Ön-hazır Duo kuyruğu yalnızca 2v2 Ortili basamaklarda kullanılabilir.,Pre-made Duo queue is only available on 2v2 Partnership ladders.
+error.ranked.invalid_duo_partner,Geçerli bir ortak hesabı seçin. Kendinizle duo eşleşmesi yapamazsınız.,Please select a valid partner account. You cannot duo with yourself.
+error.ranked.partner_not_found,Belirtilen ortak hesabı bulunamadı. Hesap UUID bilgisini kontrol edin.,The specified partner account was not found. Please verify the account UUID.
+error.ranked.already_in_queue,Zaten aktif bir dereceli kuyruktasınız.,You are already in an active ranked queue.
+error.ranked.partner_already_in_queue,Seçtiğiniz ortak şu anda başka bir dereceli kuyrukta.,Your selected partner is already in another ranked queue.
+error.ranked.already_in_table,Aktif bir masada olduğunuz için dereceli kuyruğa katılamazsınız.,You cannot join the ranked queue while seated at an active table.
+error.ranked.partner_already_in_table,Seçtiğiniz ortak şu anda aktif bir masada oynuyor.,Your selected partner is currently playing at an active table.
