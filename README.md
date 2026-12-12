@@ -50,3 +50,9 @@ Optional GitHub Actions secrets for release signing (falls back to debug signing
 - `ANDROID_KEYSTORE_BASE64` — Base64-encoded JKS/PKCS12 release keystore
 - `ANDROID_KEYSTORE_USER` — Keystore key alias
 - `ANDROID_KEYSTORE_PASSWORD` — Keystore password
+
+## License
+
+- **Source code:** Licensed under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`). See [`LICENSE`](LICENSE) for the full license text.
+- **Visual & audio assets:** Dedicated to the public domain under **CC0 1.0 Universal** (`CC0-1.0`). See [`assets/CREDITS.md`](assets/CREDITS.md) for asset attribution details.
+- **Trademarks:** The "LibreOkey" name and branding are not covered by the code license.
