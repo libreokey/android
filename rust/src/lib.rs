@@ -1,10 +1,13 @@
 //! Godot 4 GDExtension entry point exposing `libreokey-core`, `libreokey-classic`,
 //! `libreokey-101`, `libreokey-view`, `libreokey-ai`, `libreokey-tutorial`,
-//! `libreokey-protocol`, and `libreokey-achievements` to the LibreOkey Android client.
+//! `libreokey-protocol`, `libreokey-achievements`, and `libreokey-telemetry` to the
+//! LibreOkey Android client.
 
 pub mod bridge;
 pub mod online;
+pub mod ranked;
 pub mod session;
+pub mod telemetry;
 pub mod tutorial;
 
 use godot::prelude::*;
@@ -16,15 +19,17 @@ unsafe impl ExtensionLibrary for LibreOkeyAndroidExtension {}
 
 /// Godot-accessible bridge wrapping pure-Rust `libreokey-core`, `libreokey-classic`,
 /// `libreokey-101`, `libreokey-view`, `libreokey-ai`, `libreokey-tutorial`,
-/// `libreokey-protocol`, and `libreokey-achievements` domain operations,
+/// `libreokey-protocol`, `libreokey-achievements`, and `libreokey-telemetry` domain operations,
 /// live local/Single-Player/Hotseat table sessions, interactive touch tutorials,
-/// and online multiplayer protocol/PoW/quick-chat/achievement helpers.
+/// online multiplayer protocol/PoW/quick-chat/achievement/ranked helpers, and strictly
+/// online-only mobile touch telemetry aggregation.
 #[derive(GodotClass)]
 #[class(base=RefCounted, init)]
 pub struct LibreOkeyBridge {
     base: Base<RefCounted>,
     session: session::TableSession,
     tutorial: tutorial::TutorialController,
+    telemetry: telemetry::MobileTelemetryController,
 }
 
 #[godot_api]
@@ -354,6 +359,127 @@ impl LibreOkeyBridge {
         let view = view_json.to_string();
         let table = table_json.to_string();
         let json = online::project_online_view_json(&view, &table);
+        GString::from(json.as_str())
+    }
+
+    /// Derives the HTTP(S) REST API base URL from a WebSocket server URL (`ws://` -> `http://`,
+    /// `wss://` -> `https://`, stripping trailing `/ws`).
+    #[func]
+    pub fn derive_http_base_url(&self, ws_url: GString) -> GString {
+        let raw = ws_url.to_string();
+        let json = ranked::derive_http_base_url_json(&raw);
+        GString::from(json.as_str())
+    }
+
+    /// Lists all 4 canonical ranked ladders and 3 rolling leaderboard windows (`7d`/`30d`/`365d`).
+    #[func]
+    pub fn list_ranked_ladders_json(&self) -> GString {
+        let json = ranked::list_ranked_ladders_json();
+        GString::from(json.as_str())
+    }
+
+    /// Validates ranked ladder + optional duo partner UUID and builds the JSON request body for
+    /// `POST /api/v1/ranked/queue/join`.
+    #[func]
+    pub fn build_ranked_queue_join_json(
+        &self,
+        ladder: GString,
+        partner_account_id: GString,
+    ) -> GString {
+        let ladder_str = ladder.to_string();
+        let partner_str = partner_account_id.to_string();
+        let json = ranked::build_ranked_queue_join_json(&ladder_str, &partner_str);
+        GString::from(json.as_str())
+    }
+
+    /// Parses a structured HTTP `RankedApiErrorBody` or WS `ProtocolErrorPayload` JSON into a
+    /// human-friendly localized (`tr`/`en`) message with parameter interpolation.
+    #[func]
+    pub fn format_ranked_error_json(
+        &self,
+        raw_body: GString,
+        http_status: i32,
+        locale: GString,
+    ) -> GString {
+        let body = raw_body.to_string();
+        let loc = locale.to_string();
+        let json = ranked::format_ranked_error_json(&body, http_status, &loc);
+        GString::from(json.as_str())
+    }
+
+    /// Starts or disables mobile match telemetry. Enforces `TelemetryMode::Offline` (zero
+    /// telemetry) for offline modes and excludes `friend_table` rooms.
+    #[func]
+    pub fn start_telemetry_session_json(
+        &mut self,
+        mode: GString,
+        table_id: GString,
+        match_id: GString,
+        seat: GString,
+        table_kind: GString,
+    ) -> GString {
+        let mode_str = mode.to_string();
+        let table_str = table_id.to_string();
+        let match_str = match_id.to_string();
+        let seat_str = seat.to_string();
+        let kind_str = table_kind.to_string();
+        let json = self
+            .telemetry
+            .start_session_json(&mode_str, &table_str, &match_str, &seat_str, &kind_str);
+        GString::from(json.as_str())
+    }
+
+    /// Stops mobile telemetry collection, reverting strictly to `TelemetryMode::Offline` and
+    /// discarding all buffered samples.
+    #[func]
+    pub fn stop_telemetry_session_json(&mut self) -> GString {
+        let json = self.telemetry.stop_session_json();
+        GString::from(json.as_str())
+    }
+
+    /// Records a single online move think-time observation (dropped when offline).
+    #[func]
+    pub fn record_telemetry_move_json(
+        &mut self,
+        turn_seq: i64,
+        think_time_ms: i64,
+        action_kind: GString,
+    ) -> GString {
+        let kind_str = action_kind.to_string();
+        let json = self
+            .telemetry
+            .record_move_json(turn_seq, think_time_ms, &kind_str);
+        GString::from(json.as_str())
+    }
+
+    /// Records a single normalized `[0.0, 1.0]` mobile touch observation (dropped when offline).
+    #[func]
+    pub fn record_telemetry_touch_json(
+        &mut self,
+        x_norm: f64,
+        y_norm: f64,
+        t_ms: i64,
+        contact_duration_ms: i32,
+        pressure: f64,
+    ) -> GString {
+        let json =
+            self.telemetry
+                .record_touch_json(x_norm, y_norm, t_ms, contact_duration_ms, pressure);
+        GString::from(json.as_str())
+    }
+
+    /// Folds accumulated online move-timing and mobile-touch summaries into a validated
+    /// `OnlineMatchTelemetryBatch` JSON payload (always emits zero batches when offline).
+    #[func]
+    pub fn flush_telemetry_batch_json(&mut self, clear_after_flush: bool) -> GString {
+        let json = self.telemetry.flush_batch_json(clear_after_flush);
+        GString::from(json.as_str())
+    }
+
+    /// Returns the current telemetry controller status (`mode`, `active`, buffered counts).
+    #[func]
+    pub fn get_telemetry_status_json(&self) -> GString {
+        let json = self.telemetry.status_json();
         GString::from(json.as_str())
     }
 }

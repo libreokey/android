@@ -11,6 +11,10 @@ extends Node
 ##   `NOTIFICATION_APPLICATION_FOCUS_OUT`, `NOTIFICATION_APPLICATION_FOCUS_IN`,
 ##   tracks heartbeat ping/pong RTT + half-open stale socket detection, and automatically
 ##   reconnects with exponential backoff + jitter -> `ResumeSession` -> `ReconnectTable`!
+## - 4-ladder Ranked Queue REST client (`eligibility`, `ratings`, `queue/join`, `queue/status`,
+##   `queue/leave`, auto `ReconnectTable` on `matched`) & 7/30/365 Leaderboards
+## - Strictly online-only mobile touch & move-timing telemetry uploader (`POST /api/v1/telemetry/match`,
+##   zero offline telemetry, private `friend_table` rooms excluded)
 
 signal connection_state_changed(state: String, detail: String)
 signal server_hello_received(hello: Dictionary)
@@ -32,6 +36,12 @@ signal protocol_error(error_payload: Dictionary)
 signal reconnecting_changed(is_reconnecting: bool, attempt: int, next_retry_sec: float, reason: String)
 signal latency_updated(rtt_ms: int)
 signal server_settings_changed()
+signal ranked_eligibility_received(eligibility: Dictionary)
+signal ranked_ratings_received(ratings: Dictionary)
+signal ranked_leaderboard_received(leaderboard: Dictionary)
+signal ranked_queue_state_changed(state: Dictionary)
+signal ranked_api_error(error_info: Dictionary)
+signal ranked_match_attached(match_info: Dictionary)
 
 const SETTINGS_PATH := "user://online_settings.cfg"
 const SECTION_SERVER := "server"
@@ -60,6 +70,10 @@ const RECONNECT_BASE_SEC := 1.0
 const RECONNECT_MAX_SEC := 20.0
 const RECONNECT_JITTER_RATIO := 0.30
 const DEFAULT_CHAT_COOLDOWN_MS := 3000
+
+## Ranked queue polling interval & online telemetry periodic flush cadence.
+const RANKED_QUEUE_POLL_INTERVAL_SEC := 2.0
+const TELEMETRY_FLUSH_MOVE_INTERVAL := 6
 
 var _bridge: Object = null
 var _socket: WebSocketPeer = null
@@ -111,10 +125,20 @@ var _last_rx_ms: int = 0
 var _app_backgrounded: bool = false
 var _backgrounded_at_ms: int = 0
 
+var _ranked_eligibility: Dictionary = {}
+var _ranked_ratings: Dictionary = {}
+var _ranked_queue_state: Dictionary = {"status": "idle"}
+var _ranked_poll_timer: Timer = null
+var _ranked_poll_in_flight: bool = false
+
+var _telemetry_active: bool = false
+var _telemetry_moves_since_flush: int = 0
+
 
 func _ready() -> void:
 	_rng.randomize()
 	_init_bridge()
+	_init_ranked_poll_timer()
 	_load_settings()
 	set_process(true)
 
@@ -122,6 +146,14 @@ func _ready() -> void:
 func _init_bridge() -> void:
 	if ClassDB.class_exists(&"LibreOkeyBridge"):
 		_bridge = ClassDB.instantiate(&"LibreOkeyBridge")
+
+
+func _init_ranked_poll_timer() -> void:
+	_ranked_poll_timer = Timer.new()
+	_ranked_poll_timer.one_shot = false
+	_ranked_poll_timer.wait_time = RANKED_QUEUE_POLL_INTERVAL_SEC
+	_ranked_poll_timer.timeout.connect(_on_ranked_poll_timer_timeout)
+	add_child(_ranked_poll_timer)
 
 
 func _notification(what: int) -> void:
@@ -258,6 +290,30 @@ func get_active_server_url() -> String:
 	return _official_url
 
 
+func get_http_base_url() -> String:
+	var ws_url := get_active_server_url()
+	if _bridge != null:
+		var raw := str(_bridge.call("derive_http_base_url", ws_url))
+		var parsed: Variant = JSON.parse_string(raw)
+		if parsed is Dictionary and bool(parsed.get("ok", false)):
+			var derived := str(parsed.get("base_url", ""))
+			if not derived.is_empty():
+				return derived
+	var fallback := ws_url.strip_edges()
+	var q_idx := fallback.find("?")
+	if q_idx >= 0:
+		fallback = fallback.substr(0, q_idx)
+	if fallback.begins_with("wss://"):
+		fallback = "https://" + fallback.substr(6)
+	elif fallback.begins_with("ws://"):
+		fallback = "http://" + fallback.substr(5)
+	while fallback.ends_with("/"):
+		fallback = fallback.substr(0, fallback.length() - 1)
+	if fallback.ends_with("/ws"):
+		fallback = fallback.substr(0, fallback.length() - 3)
+	return fallback
+
+
 func is_using_official_server() -> bool:
 	return _server_mode == "official"
 
@@ -275,6 +331,11 @@ func set_server_selection(mode: String, custom_url: String = "") -> void:
 	if prev_url != next_url:
 		# Switching servers invalidates active table/session context tied to the old server.
 		_server_hello = {}
+		_stop_ranked_poll_timer()
+		_ranked_eligibility = {}
+		_ranked_ratings = {}
+		_ranked_queue_state = {"status": "idle"}
+		stop_online_match_telemetry(false)
 		_clear_active_table_state()
 		if _session_server_url != next_url:
 			_account_id = ""
@@ -385,6 +446,18 @@ func is_table_host() -> bool:
 	if _current_table.is_empty() or _account_id.is_empty():
 		return false
 	return str(_current_table.get("host_account_id", "")) == _account_id
+
+
+func get_ranked_eligibility() -> Dictionary:
+	return _ranked_eligibility.duplicate(true)
+
+
+func get_ranked_ratings() -> Dictionary:
+	return _ranked_ratings.duplicate(true)
+
+
+func get_ranked_queue_state() -> Dictionary:
+	return _ranked_queue_state.duplicate(true)
 
 
 func connect_to_server(auto_resume: bool = true) -> int:
@@ -554,6 +627,11 @@ func recover_account(username: String, recovery_code: String, new_password: Stri
 
 
 func logout() -> void:
+	stop_online_match_telemetry(true)
+	_stop_ranked_poll_timer()
+	_ranked_eligibility = {}
+	_ranked_ratings = {}
+	_ranked_queue_state = {"status": "idle"}
 	if not _active_table_id.is_empty() and is_connected_to_server():
 		leave_table()
 	_account_id = ""
@@ -676,6 +754,7 @@ func join_by_room_code(room_code: String, password: String = "") -> Dictionary:
 
 
 func leave_table() -> bool:
+	stop_online_match_telemetry(true)
 	if _active_table_id.is_empty():
 		return false
 	var sent := _send_client_message({
@@ -711,6 +790,414 @@ func reconnect_active_table() -> bool:
 			"reconnect_token": _reconnect_token,
 		},
 	})
+
+
+# ------------------------------------------------------------------------------
+# Ranked Queue, Training-Tier Eligibility, Ratings & 7/30/365 Leaderboards (REST)
+# ------------------------------------------------------------------------------
+
+func list_ranked_catalog() -> Dictionary:
+	if _bridge != null:
+		var raw := str(_bridge.call("list_ranked_ladders_json"))
+		var parsed: Variant = JSON.parse_string(raw)
+		if parsed is Dictionary and bool(parsed.get("ok", false)):
+			return parsed
+	return {
+		"ok": true,
+		"ladders": [
+			{"id": "classic_solo", "variant_id": "classic", "play_mode": "solo", "allows_duo": false},
+			{"id": "classic_partnership", "variant_id": "classic", "play_mode": "partnership", "allows_duo": true},
+			{"id": "okey101_solo", "variant_id": "okey101", "play_mode": "solo", "allows_duo": false},
+			{"id": "okey101_partnership", "variant_id": "okey101", "play_mode": "partnership", "allows_duo": true},
+		],
+		"windows": [
+			{"id": "7d", "days": 7, "min_matches_required": 3},
+			{"id": "30d", "days": 30, "min_matches_required": 10},
+			{"id": "365d", "days": 365, "min_matches_required": 30},
+		],
+	}
+
+
+func fetch_ranked_eligibility() -> bool:
+	if _session_token.is_empty():
+		return false
+	var url := "%s/api/v1/ranked/eligibility" % get_http_base_url()
+	return _send_http_json_request(
+		HTTPClient.METHOD_GET,
+		url,
+		"",
+		true,
+		func(ok: bool, status_code: int, body_text: String) -> void:
+			if not ok:
+				ranked_api_error.emit(format_ranked_api_error(body_text, status_code))
+				return
+			var parsed: Variant = JSON.parse_string(body_text)
+			if parsed is Dictionary:
+				_ranked_eligibility = parsed.duplicate(true)
+				ranked_eligibility_received.emit(_ranked_eligibility.duplicate(true))
+	)
+
+
+func fetch_ranked_ratings(account_id: String = "") -> bool:
+	var target_id := account_id.strip_edges()
+	if target_id.is_empty():
+		target_id = _account_id
+	if target_id.is_empty():
+		return false
+	var url := "%s/api/v1/ranked/ratings/%s" % [get_http_base_url(), target_id.uri_encode()]
+	return _send_http_json_request(
+		HTTPClient.METHOD_GET,
+		url,
+		"",
+		false,
+		func(ok: bool, status_code: int, body_text: String) -> void:
+			if not ok:
+				ranked_api_error.emit(format_ranked_api_error(body_text, status_code))
+				return
+			var parsed: Variant = JSON.parse_string(body_text)
+			if parsed is Dictionary:
+				if target_id == _account_id:
+					_ranked_ratings = parsed.duplicate(true)
+				ranked_ratings_received.emit(parsed.duplicate(true))
+	)
+
+
+func fetch_ranked_leaderboard(ladder: String, window: String, limit: int = 50, offset: int = 0) -> bool:
+	var clamped_limit := clampi(limit, 1, 100)
+	var clamped_offset := maxi(0, offset)
+	var url := "%s/api/v1/ranked/leaderboards/%s/%s?limit=%d&offset=%d" % [
+		get_http_base_url(),
+		ladder.uri_encode(),
+		window.uri_encode(),
+		clamped_limit,
+		clamped_offset,
+	]
+	return _send_http_json_request(
+		HTTPClient.METHOD_GET,
+		url,
+		"",
+		false,
+		func(ok: bool, status_code: int, body_text: String) -> void:
+			if not ok:
+				ranked_api_error.emit(format_ranked_api_error(body_text, status_code))
+				return
+			var parsed: Variant = JSON.parse_string(body_text)
+			if parsed is Dictionary:
+				ranked_leaderboard_received.emit(parsed.duplicate(true))
+	)
+
+
+func join_ranked_queue(ladder: String, partner_account_id: String = "") -> Dictionary:
+	if _session_token.is_empty():
+		var auth_err := format_ranked_api_error(JSON.stringify({"error": "unauthorized"}), 401)
+		ranked_api_error.emit(auth_err)
+		return {"ok": false, "error": auth_err}
+
+	var body_json := ""
+	if _bridge != null:
+		var built_raw := str(_bridge.call("build_ranked_queue_join_json", ladder, partner_account_id))
+		var built: Variant = JSON.parse_string(built_raw)
+		if built is Dictionary and bool(built.get("ok", false)):
+			body_json = str(built.get("body_json", ""))
+		else:
+			var err_payload := built if built is Dictionary else {"error": "invalid_ladder"}
+			var formatted := format_ranked_api_error(JSON.stringify(err_payload), 400)
+			ranked_api_error.emit(formatted)
+			return {"ok": false, "error": formatted}
+	else:
+		var req_dict: Dictionary = {"ladder": ladder}
+		if not partner_account_id.strip_edges().is_empty():
+			req_dict["partner_account_id"] = partner_account_id.strip_edges()
+		body_json = JSON.stringify(req_dict)
+
+	var url := "%s/api/v1/ranked/queue/join" % get_http_base_url()
+	var sent := _send_http_json_request(
+		HTTPClient.METHOD_POST,
+		url,
+		body_json,
+		true,
+		func(ok: bool, status_code: int, body_text: String) -> void:
+			if not ok:
+				ranked_api_error.emit(format_ranked_api_error(body_text, status_code))
+				return
+			var parsed: Variant = JSON.parse_string(body_text)
+			if parsed is Dictionary:
+				_handle_ranked_queue_state(parsed)
+	)
+	return {"ok": sent}
+
+
+func poll_ranked_queue_status() -> bool:
+	if _session_token.is_empty() or _ranked_poll_in_flight:
+		return false
+	_ranked_poll_in_flight = true
+	var url := "%s/api/v1/ranked/queue/status" % get_http_base_url()
+	var sent := _send_http_json_request(
+		HTTPClient.METHOD_GET,
+		url,
+		"",
+		true,
+		func(ok: bool, status_code: int, body_text: String) -> void:
+			_ranked_poll_in_flight = false
+			if not ok:
+				if status_code == 401:
+					_stop_ranked_poll_timer()
+				ranked_api_error.emit(format_ranked_api_error(body_text, status_code))
+				return
+			var parsed: Variant = JSON.parse_string(body_text)
+			if parsed is Dictionary:
+				_handle_ranked_queue_state(parsed)
+	)
+	if not sent:
+		_ranked_poll_in_flight = false
+	return sent
+
+
+func leave_ranked_queue() -> bool:
+	_stop_ranked_poll_timer()
+	if _session_token.is_empty():
+		return false
+	var url := "%s/api/v1/ranked/queue/leave" % get_http_base_url()
+	return _send_http_json_request(
+		HTTPClient.METHOD_POST,
+		url,
+		"{}",
+		true,
+		func(ok: bool, status_code: int, body_text: String) -> void:
+			if not ok:
+				ranked_api_error.emit(format_ranked_api_error(body_text, status_code))
+				return
+			_ranked_queue_state = {"status": "idle"}
+			ranked_queue_state_changed.emit(_ranked_queue_state.duplicate(true))
+	)
+
+
+func _on_ranked_poll_timer_timeout() -> void:
+	if str(_ranked_queue_state.get("status", "idle")) != "queued":
+		_stop_ranked_poll_timer()
+		return
+	poll_ranked_queue_status()
+
+
+func _start_ranked_poll_timer() -> void:
+	if _ranked_poll_timer != null and _ranked_poll_timer.is_stopped():
+		_ranked_poll_timer.start()
+
+
+func _stop_ranked_poll_timer() -> void:
+	if _ranked_poll_timer != null and not _ranked_poll_timer.is_stopped():
+		_ranked_poll_timer.stop()
+
+
+func _handle_ranked_queue_state(state: Dictionary) -> void:
+	_ranked_queue_state = state.duplicate(true)
+	var status := str(state.get("status", "idle"))
+	match status:
+		"queued":
+			_start_ranked_poll_timer()
+			ranked_queue_state_changed.emit(_ranked_queue_state.duplicate(true))
+		"matched":
+			_stop_ranked_poll_timer()
+			ranked_queue_state_changed.emit(_ranked_queue_state.duplicate(true))
+			_attach_to_matched_ranked_table(state)
+		_:
+			_stop_ranked_poll_timer()
+			ranked_queue_state_changed.emit(_ranked_queue_state.duplicate(true))
+
+
+func _attach_to_matched_ranked_table(match_state: Dictionary) -> void:
+	var table_id := str(match_state.get("table_id", ""))
+	var seat := str(match_state.get("seat", ""))
+	var token := str(match_state.get("reconnect_token", ""))
+	if table_id.is_empty() or token.is_empty():
+		return
+
+	_active_table_id = table_id
+	_your_seat = seat
+	_reconnect_token = token
+	_turn_seq = 0
+	_latest_view = {}
+	_muted_seats.clear()
+	_save_settings()
+	ranked_match_attached.emit(match_state.duplicate(true))
+
+	# Attach immediately over the active WebSocket via ReconnectTable { table_id, reconnect_token }.
+	if is_authenticated():
+		reconnect_active_table()
+	elif is_connected_to_server() and has_saved_session():
+		resume_saved_session()
+	else:
+		connect_to_server(true)
+
+
+func format_ranked_api_error(raw_body: String, http_status: int) -> Dictionary:
+	var locale := I18nManager.get_locale()
+	if _bridge != null:
+		var formatted_raw := str(_bridge.call("format_ranked_error_json", raw_body, http_status, locale))
+		var parsed: Variant = JSON.parse_string(formatted_raw)
+		if parsed is Dictionary and bool(parsed.get("ok", false)):
+			return parsed
+	var body_parsed: Variant = JSON.parse_string(raw_body)
+	var fallback_msg := tr("ranked.error.generic")
+	var err_code := "ranked_request_failed"
+	if body_parsed is Dictionary:
+		err_code = str(body_parsed.get("error", body_parsed.get("code", err_code)))
+		fallback_msg = format_protocol_error(body_parsed)
+	return {
+		"ok": true,
+		"error_code": err_code,
+		"localized_message": fallback_msg,
+		"details": {},
+	}
+
+
+func _send_http_json_request(
+	method: HTTPClient.Method,
+	url: String,
+	body_json: String,
+	require_auth: bool,
+	callback: Callable,
+) -> bool:
+	if require_auth and _session_token.is_empty():
+		return false
+
+	var req := HTTPRequest.new()
+	req.timeout = 12.0
+	add_child(req)
+
+	var headers := PackedStringArray([
+		"Accept: application/json",
+	])
+	if not body_json.is_empty():
+		headers.append("Content-Type: application/json")
+	if require_auth:
+		headers.append("Authorization: Bearer %s" % _session_token)
+
+	req.request_completed.connect(func(
+		result: int,
+		response_code: int,
+		_response_headers: PackedStringArray,
+		body: PackedByteArray,
+	) -> void:
+		req.queue_free()
+		var body_text := body.get_string_from_utf8()
+		var ok := result == HTTPRequest.RESULT_SUCCESS and response_code >= 200 and response_code < 300
+		var reported_status := response_code if result == HTTPRequest.RESULT_SUCCESS else 0
+		if callback.is_valid():
+			callback.call(ok, reported_status, body_text)
+	)
+
+	var err := req.request(url, headers, method, body_json)
+	if err != OK:
+		req.queue_free()
+		return false
+	return true
+
+
+# ------------------------------------------------------------------------------
+# Strictly Online-Only Mobile Touch & Move-Timing Telemetry (`libreokey-telemetry`)
+# ------------------------------------------------------------------------------
+
+func begin_online_match_telemetry(
+	table_id: String,
+	match_id: String,
+	seat: String,
+	table_kind: String,
+) -> bool:
+	# Strictly exclude private friend rooms and unauthenticated / incomplete contexts.
+	if _bridge == null or _session_token.is_empty():
+		stop_online_match_telemetry(false)
+		return false
+	if table_kind == "friend_table" or table_id.is_empty() or seat.is_empty():
+		stop_online_match_telemetry(false)
+		return false
+
+	var effective_match_id := match_id if not match_id.is_empty() else table_id
+	var raw := str(_bridge.call(
+		"start_telemetry_session_json",
+		"online",
+		table_id,
+		effective_match_id,
+		seat,
+		table_kind,
+	))
+	var parsed: Variant = JSON.parse_string(raw)
+	if parsed is Dictionary and bool(parsed.get("ok", false)) and bool(parsed.get("active", false)):
+		_telemetry_active = true
+		_telemetry_moves_since_flush = 0
+		return true
+
+	_telemetry_active = false
+	_telemetry_moves_since_flush = 0
+	return false
+
+
+func stop_online_match_telemetry(flush_first: bool = true) -> void:
+	if flush_first and _telemetry_active:
+		flush_online_match_telemetry(true)
+	_telemetry_active = false
+	_telemetry_moves_since_flush = 0
+	if _bridge != null:
+		_bridge.call("stop_telemetry_session_json")
+
+
+func is_online_telemetry_active() -> bool:
+	return _telemetry_active
+
+
+func record_online_move_timing(turn_seq: int, think_time_ms: int, action_kind: String) -> void:
+	if not _telemetry_active or _bridge == null:
+		return
+	var raw := str(_bridge.call("record_telemetry_move_json", turn_seq, maxi(0, think_time_ms), action_kind))
+	var parsed: Variant = JSON.parse_string(raw)
+	if parsed is Dictionary and bool(parsed.get("recorded", false)):
+		_telemetry_moves_since_flush += 1
+		if _telemetry_moves_since_flush >= TELEMETRY_FLUSH_MOVE_INTERVAL:
+			if flush_online_match_telemetry(true):
+				_telemetry_moves_since_flush = 0
+
+
+func record_online_touch_sample(
+	x_norm: float,
+	y_norm: float,
+	t_ms: int,
+	contact_duration_ms: int,
+	pressure: float = -1.0,
+) -> void:
+	if not _telemetry_active or _bridge == null:
+		return
+	_bridge.call(
+		"record_telemetry_touch_json",
+		clampf(x_norm, 0.0, 1.0),
+		clampf(y_norm, 0.0, 1.0),
+		maxi(0, t_ms),
+		maxi(0, contact_duration_ms),
+		pressure,
+	)
+
+
+func flush_online_match_telemetry(clear_after_flush: bool = true) -> bool:
+	if not _telemetry_active or _bridge == null or _session_token.is_empty():
+		return false
+	var raw := str(_bridge.call("flush_telemetry_batch_json", clear_after_flush))
+	var parsed: Variant = JSON.parse_string(raw)
+	if not (parsed is Dictionary and bool(parsed.get("ok", false)) and bool(parsed.get("has_batch", false))):
+		return false
+
+	var batch_json := str(parsed.get("batch_json", ""))
+	if batch_json.is_empty():
+		return false
+
+	var url := "%s/api/v1/telemetry/match" % get_http_base_url()
+	return _send_http_json_request(
+		HTTPClient.METHOD_POST,
+		url,
+		batch_json,
+		true,
+		func(_ok: bool, _status_code: int, _body_text: String) -> void:
+			# Silently accept 202 Accepted or ignore transient network failures without disrupting play.
+			pass
+	)
 
 
 # ------------------------------------------------------------------------------
@@ -859,6 +1346,19 @@ func compute_unlock_rate_percent(unlock_rate: Variant) -> float:
 
 
 func format_protocol_error(err: Dictionary) -> String:
+	if _bridge != null:
+		var formatted_raw := str(_bridge.call(
+			"format_ranked_error_json",
+			JSON.stringify(err),
+			400,
+			I18nManager.get_locale(),
+		))
+		var formatted: Variant = JSON.parse_string(formatted_raw)
+		if formatted is Dictionary and bool(formatted.get("ok", false)):
+			var msg := str(formatted.get("localized_message", ""))
+			if not msg.is_empty():
+				return msg
+
 	var key := str(err.get("i18n_key", ""))
 	if not key.is_empty():
 		var translated := tr(key)
@@ -871,7 +1371,7 @@ func format_protocol_error(err: Dictionary) -> String:
 	var tr_msg := str(err.get("fallback_tr", ""))
 	if not tr_msg.is_empty():
 		return tr_msg
-	return str(err.get("code", "error"))
+	return str(err.get("code", err.get("error", "error")))
 
 
 # ------------------------------------------------------------------------------
@@ -950,6 +1450,7 @@ func _handle_incoming_frame(raw_json: String) -> void:
 				table_updated.emit(_current_table.duplicate(true))
 		"table_left":
 			var left_id := str(payload.get("table_id", ""))
+			stop_online_match_telemetry(false)
 			_clear_active_table_state()
 			_save_settings()
 			table_left.emit(left_id)
@@ -1013,7 +1514,8 @@ func _handle_authenticated(payload: Dictionary) -> void:
 	_save_settings()
 	authenticated.emit(payload.duplicate(true))
 
-	# Seamlessly reclaim active online table seat after backgrounding or Wi-Fi <-> 4G/5G handoff!
+	# Seamlessly reclaim active online table seat after backgrounding, Wi-Fi <-> 4G/5G handoff,
+	# or a Ranked Queue match pop!
 	if not _active_table_id.is_empty() and not _reconnect_token.is_empty():
 		reconnect_active_table()
 
@@ -1107,6 +1609,7 @@ func _handle_protocol_error(payload: Dictionary) -> void:
 	if code == "session_expired":
 		_session_token = ""
 		_account_id = ""
+		_stop_ranked_poll_timer()
 		_save_settings()
 	elif code == "reconnect_token_invalid" or code == "reconnect_window_expired" or code == "table_not_found":
 		if not _active_table_id.is_empty() and _latest_view.is_empty():
