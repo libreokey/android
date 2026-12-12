@@ -518,9 +518,7 @@ func _refresh_action_bar() -> void:
 
 	finish_round_button.visible = is_classic
 	var legal_finishes: Array = _table_snapshot.get("legal_finish_tile_ids", [])
-	var can_finish_selected := is_classic and must_discard and (
-		(_selected_tile_id >= 0 and legal_finishes.has(_selected_tile_id)) or (not legal_finishes.is_empty() and _selected_tile_id < 0)
-	)
+	var can_finish_selected := is_classic and must_discard and not legal_finishes.is_empty()
 	finish_round_button.disabled = completed or not can_finish_selected
 
 	meld_select_button.visible = is_101
@@ -567,7 +565,7 @@ func _refresh_spotlight() -> void:
 				var legal_finishes: Array = _table_snapshot.get("legal_finish_tile_ids", [])
 				var expected: Variant = _current_step.get("expected", {})
 				var is_finish_step := expected is Dictionary and str(expected.get("match_kind", "")) == "classic_finish"
-				if is_finish_step and legal_finishes.has(tid) and not finish_round_button.disabled:
+				if is_finish_step and _array_has_int(legal_finishes, tid) and not finish_round_button.disabled:
 					spotlight_overlay.set_spotlight_control(finish_round_button, callout)
 				else:
 					spotlight_overlay.set_spotlight_control(confirm_discard_button, callout)
@@ -699,13 +697,21 @@ func _on_declare_indicator_pressed() -> void:
 	_submit_tutorial_action({"variant": "classic", "action": {"action": "declare_indicator"}})
 
 
+func _array_has_int(arr: Array, target: int) -> bool:
+	if target < 0:
+		return false
+	for val: Variant in arr:
+		if int(val) == target:
+			return true
+	return false
+
+
 func _on_finish_round_pressed() -> void:
 	Haptics.pulse_select()
+	var legal_finishes: Array = _table_snapshot.get("legal_finish_tile_ids", [])
 	var finish_tile := _selected_tile_id
-	if finish_tile < 0:
-		var legal_finishes: Array = _table_snapshot.get("legal_finish_tile_ids", [])
-		if not legal_finishes.is_empty():
-			finish_tile = int(legal_finishes[0])
+	if not _array_has_int(legal_finishes, finish_tile) and not legal_finishes.is_empty():
+		finish_tile = int(legal_finishes[0])
 	if finish_tile < 0:
 		return
 	_submit_tutorial_action({
@@ -865,6 +871,15 @@ func _on_confirm_discard_pressed() -> void:
 	if _selected_tile_id < 0:
 		return
 	Haptics.pulse_select()
+	var legal_finishes: Array = _table_snapshot.get("legal_finish_tile_ids", [])
+	var expected: Variant = _current_step.get("expected", {})
+	var is_finish_step := expected is Dictionary and str(expected.get("match_kind", "")) == "classic_finish"
+	if _current_variant_slug() == "classic" and is_finish_step and _array_has_int(legal_finishes, _selected_tile_id):
+		_submit_tutorial_action({
+			"variant": "classic",
+			"action": {"action": "finish_round", "payload": {"discard_tile": _selected_tile_id}},
+		})
+		return
 	_submit_tutorial_action({
 		"variant": _current_variant_slug(),
 		"action": {"action": "discard", "payload": _selected_tile_id},

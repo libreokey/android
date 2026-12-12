@@ -918,8 +918,8 @@ func _refresh_action_bar() -> void:
 
 	finish_round_button.visible = is_classic
 	var legal_finishes: Array = _snapshot.get("legal_finish_tile_ids", [])
-	var can_finish_selected := interactive and is_classic and must_discard and _selected_tile_id >= 0 and legal_finishes.has(_selected_tile_id)
-	finish_round_button.disabled = not can_finish_selected
+	var can_finish := interactive and is_classic and must_discard and not legal_finishes.is_empty()
+	finish_round_button.disabled = not can_finish
 
 	meld_select_button.visible = is_101
 	meld_select_button.disabled = (not interactive) or not must_discard
@@ -989,10 +989,13 @@ func _build_win_celebration_payload(summary: Dictionary) -> Dictionary:
 			else:
 				subtitle_text = tr("win.winner_badge") % PortraitCatalog.get_portrait_name(winner_portrait_id)
 
+	var viewer_won := is_win and _did_viewer_win_round(winner_seat)
+	var title_text := tr("win.title") if viewer_won else (tr("win.loss_title") if is_win else tr("win.draw_title"))
 	var summary_text := _format_round_summary(summary) if not summary.is_empty() else tr("table.round_end.generic")
 	return {
-		"is_win": is_win,
-		"title_text": tr("win.title") if is_win else tr("win.draw_title"),
+		"is_win": viewer_won,
+		"is_loss": is_win and not viewer_won,
+		"title_text": title_text,
 		"multiplier_badge": multiplier_badge,
 		"winner_name": winner_name,
 		"winner_portrait_id": winner_portrait_id,
@@ -1001,6 +1004,53 @@ func _build_win_celebration_payload(summary: Dictionary) -> Dictionary:
 		"play_again_text": tr("win.play_again"),
 		"main_menu_text": tr("win.main_menu"),
 	}
+
+
+func _partner_seat(seat: String) -> String:
+	match seat.to_lower():
+		"south":
+			return "north"
+		"north":
+			return "south"
+		"east":
+			return "west"
+		"west":
+			return "east"
+		_:
+			return ""
+
+
+func _did_viewer_win_round(winner_seat: String) -> bool:
+	var winner := winner_seat.to_lower()
+	if winner.is_empty():
+		return false
+	var play_mode := str(_snapshot.get("play_mode", "solo")).to_lower()
+	var s_mode := str(_snapshot.get("session_mode", _session_mode)).to_lower()
+
+	if s_mode == "hotseat":
+		var summaries: Array = _snapshot.get("seat_summaries", [])
+		var kind_by_seat: Dictionary = {}
+		for entry: Variant in summaries:
+			if entry is Dictionary:
+				kind_by_seat[str(entry.get("seat", "")).to_lower()] = str(entry.get("kind", "")).to_lower()
+		if str(kind_by_seat.get(winner, "")) == "human":
+			return true
+		if play_mode == "partnership":
+			return str(kind_by_seat.get(_partner_seat(winner), "")) == "human"
+		return false
+
+	var viewer_seat := "south"
+	var snap_viewer: Variant = _snapshot.get("viewer_seat", null)
+	if snap_viewer != null and not str(snap_viewer).is_empty():
+		viewer_seat = str(snap_viewer).to_lower()
+	elif _is_online_mode():
+		var online_seat := str(OnlineClient.get_your_seat()).to_lower()
+		if not online_seat.is_empty():
+			viewer_seat = online_seat
+
+	if play_mode == "partnership":
+		return winner == viewer_seat or winner == _partner_seat(viewer_seat)
+	return winner == viewer_seat
 
 
 func _resolve_finish_badge(outcome: Dictionary) -> String:
@@ -1200,18 +1250,39 @@ func _on_declare_indicator_pressed() -> void:
 		_handle_bridge_error(parsed)
 
 
+func _is_legal_finish_tile(tile_id: int) -> bool:
+	if tile_id < 0:
+		return false
+	var legal_finishes: Array = _snapshot.get("legal_finish_tile_ids", [])
+	for id_val: Variant in legal_finishes:
+		if int(id_val) == tile_id:
+			return true
+	return false
+
+
 func _on_finish_classic_pressed() -> void:
-	if not _is_human_interactive() or _selected_tile_id < 0:
+	if not _is_human_interactive():
+		return
+	var tile_id := _selected_tile_id
+	if not _is_legal_finish_tile(tile_id):
+		var legal_finishes: Array = _snapshot.get("legal_finish_tile_ids", [])
+		if legal_finishes.is_empty():
+			return
+		tile_id = int(legal_finishes[0])
+	_finish_classic_tile(tile_id)
+
+
+func _finish_classic_tile(tile_id: int) -> void:
+	if tile_id < 0:
 		return
 	_clear_hint_state()
 	if _is_online_mode():
-		var tile_id := _selected_tile_id
 		_clear_turn_transient_state()
 		_submit_online_action({"type": "finish_round", "discard_tile": tile_id})
 		return
 	if _bridge == null:
 		return
-	var parsed: Variant = JSON.parse_string(str(_bridge.call("finish_classic_round_json", _selected_tile_id)))
+	var parsed: Variant = JSON.parse_string(str(_bridge.call("finish_classic_round_json", tile_id)))
 	if parsed is Dictionary and bool(parsed.get("ok", false)):
 		_clear_turn_transient_state()
 		_apply_snapshot(parsed.get("snapshot", {}))
@@ -1395,6 +1466,9 @@ func _attempt_discard_tile(tile_id: int) -> void:
 		return
 
 	var is_101 := str(_snapshot.get("variant_id", "classic")) == "okey101"
+	if not is_101 and _is_legal_finish_tile(tile_id):
+		_finish_classic_tile(tile_id)
+		return
 	if _is_online_mode():
 		if is_101 and _guard_mode != GUARD_MODE_OFF:
 			var report := _find_online_risk_report(tile_id)
