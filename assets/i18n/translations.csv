@@ -162,6 +162,7 @@ table.round_end.winner,Kazanan,Winner
 table.round_end.draw,Deste tükendi — El berabere bitti,Stock exhausted — Round ended in a draw
 table.round_end.generic,El sonuçlandı,Round completed
 win.title,Tebrikler! El Kazanıldı,Congratulations! Round Won
+win.loss_title,El Kaybedildi,Round Lost
 win.draw_title,El Berabere Bitti,Round Ended in a Draw
 win.play_again,Tekrar Oyna,Play Again
 win.main_menu,Ana Menü,Main Menu

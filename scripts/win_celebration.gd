@@ -85,12 +85,25 @@ func show_celebration(payload: Dictionary, trigger_effects: bool = true) -> void
 	_last_payload = payload.duplicate(true)
 	_is_win_mode = bool(payload.get("is_win", true))
 
+	var is_loss := bool(payload.get("is_loss", false))
 	var accent := Color("#C9963A") if _is_win_mode else ThemeManager.UI_SURFACE_ELEVATED
 	celebration_card.add_theme_stylebox_override("panel", ThemeManager.make_sheet_stylebox(accent))
 
+	var avatar_box := StyleBoxFlat.new()
+	avatar_box.bg_color = ThemeManager.UI_BG_DEEP
+	avatar_box.border_color = Color("#E6B84C") if _is_win_mode else ThemeManager.UI_SURFACE_ELEVATED
+	avatar_box.set_border_width_all(2)
+	avatar_box.set_corner_radius_all(38)
+	avatar_box.content_margin_left = 4.0
+	avatar_box.content_margin_right = 4.0
+	avatar_box.content_margin_top = 4.0
+	avatar_box.content_margin_bottom = 4.0
+	winner_portrait_panel.add_theme_stylebox_override("panel", avatar_box)
+
 	var title_text := str(payload.get("title_text", tr("win.title") if _is_win_mode else tr("table.round_end.title")))
 	title_label.text = title_text
-	title_label.add_theme_color_override("font_color", Color("#F3CB68") if _is_win_mode else ThemeManager.UI_TEXT_PRIMARY)
+	var title_color := Color("#F3CB68") if _is_win_mode else (ThemeManager.ACCENT_ERROR if is_loss else ThemeManager.UI_TEXT_PRIMARY)
+	title_label.add_theme_color_override("font_color", title_color)
 
 	var badge_text := str(payload.get("multiplier_badge", ""))
 	multiplier_badge_panel.visible = not badge_text.is_empty()
